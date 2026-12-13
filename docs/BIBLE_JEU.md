@@ -1,0 +1,144 @@
+# ÉLYRA — Chroniques du Grand Pas
+
+## Bible du jeu · version 1.0 · 13 décembre 2026
+
+Cette bible rassemble le concept et les règles décrits dans le dépôt `elyra-grand-pas`. La conversation initiale n'a pas été retrouvée avec suffisamment de certitude pour lui attribuer des idées supplémentaires : le document s'appuie donc sur le README et les fichiers de données et de progression.
+
+**Socle documenté** désigne le contenu des fichiers consultés. **Cible déjà annoncée** désigne une suite présente dans le README. **Proposition de production** désigne un critère d'organisation ajouté ici pour préserver l'intention. Cette modification est documentaire et ne réalise aucune fonctionnalité du jeu.
+
+## 1. Identité et promesse
+
+**Genre :** aventure mobile en pixel art liée à la marche. **Structure :** sept univers, progression indépendante de chaque route, journal de rencontres et refuge commun. **Support actuel :** application web responsive et installable comme PWA. **Interaction centrale :** les pas font avancer le décor et déclenchent la progression ; les rencontres offrent des choix narratifs.
+
+Le joueur marche dans sa vie quotidienne et retrouve un explorateur qui traverse des mondes vivants. Les routes révèlent des repères, des personnages et des souvenirs. La progression personnelle devient une traversée visible et un récit que l'on peut consulter au calme.
+
+Le voyage relie nature merveilleuse, fantasy, ville cyberpunk, brume gothique, frontière spatiale, jungle archéologique et îles célestes. Le refuge interdimensionnel donne une continuité à ces identités visuelles différentes.
+
+## 2. Piliers
+
+1. **Le mouvement est causal.** Le déplacement de la route et le cycle de marche suivent les pas pris en compte par le jeu.
+2. **Chaque monde possède sa route.** Changer d'univers ne doit pas mélanger ses étapes, rencontres et objectifs avec ceux d'un autre.
+3. **La progression reste lisible.** Pas du jour, total général, avancement local et ouverture des univers ont chacun un rôle explicite.
+4. **Le récit se construit par petites rencontres.** Les choix alimentent le journal et donnent une forme aux souvenirs du voyage.
+5. **Le refuge relie les explorations.** Les ressources communes et la consultation des mondes donnent du sens aux retours.
+6. **Le mode découverte est identifiable.** Les pas simulés servent à explorer lorsque le capteur n'est pas compatible ; ils doivent être présentés comme tels.
+
+## 3. Boucles de jeu
+
+**Voyage :** choisir un monde ouvert → accumuler des pas → voir la route avancer → atteindre un repère ou une rencontre → choisir une réponse → recevoir une récompense et une entrée de journal → poursuivre.
+
+**Session :** consulter les pas et l'objectif du jour → reprendre la route active → lire les rencontres disponibles → réclamer la quête lorsqu'elle est remplie → visiter les autres mondes ou le refuge.
+
+**Campagne :** atteindre les seuils d'ouverture généraux → découvrir un nouvel univers → avancer dans sa progression propre → retrouver les personnages et repères associés → relier les traces des sept mondes jusqu'à la Porte de l'Aube.
+
+## 4. Monde, ton et structure narrative
+
+La Vallée d'Élyra constitue le monde source. Les voyages forment sept chapitres dont les titres et repères sont déjà définis. Le ton général est celui de la curiosité et de la rencontre ; chaque univers l'infléchit par sa palette et ses situations.
+
+Le récit passe par les textes de routes, les quêtes quotidiennes et deux rencontres par monde dans les données actuelles. Les choix sont conservés dans le journal. Le code consulté attribue les récompenses au niveau de la rencontre ; il ne définit pas de branches de campagne ou de récompenses différentes selon chaque réponse. Ces conséquences supplémentaires ne sont donc pas annoncées comme existantes.
+
+## 5. Atlas de référence
+
+Les valeurs ci-dessous proviennent de `app/gameData.ts`. Le seuil d'ouverture emploie le total de pas général ; la longueur est celle de la route locale.
+
+| Monde | Route | Ouverture | Longueur | Repère final |
+| --- | --- | ---: | ---: | --- |
+| Vallée d'Élyra | Sentier des Lucioles | 0 | 2 400 | Le Grand Arbre |
+| Royaumes de la Couronne | Chaussée des Sept Tours | 2 400 | 3 600 | Citadelle d'Auréal |
+| Néo-Arcadia | Passerelle K-47 | 6 000 | 4 200 | Cœur de Néon |
+| Noctis Hollow | Rue des Veilleurs | 10 200 | 4 600 | Cathédrale Muette |
+| Hélios-9 | Promenade Kepler | 14 800 | 5 200 | Observatoire Kepler |
+| Xibalba Verte | Voie des Cénotes | 20 000 | 5 600 | Temple du Premier Souffle |
+| Ætheria | Ruban de l'Aube | 25 600 | 6 400 | Porte de l'Aube |
+
+### Identités artistiques
+
+- **Vallée d'Élyra :** forêts lumineuses, lucioles, mousses et lanternes.
+- **Royaumes de la Couronne :** forteresses, moulins, ponts et runes.
+- **Néo-Arcadia :** pluie électrique, passerelles et réseau clandestin.
+- **Noctis Hollow :** grilles, maisons penchées, cimetière et brume.
+- **Hélios-9 :** sas, dômes, observatoires et ciel planétaire.
+- **Xibalba Verte :** canopée, cénotes, statues et mécanismes sous les racines.
+- **Ætheria :** nuages, îles suspendues, baleines d'étoiles et ponts lumineux.
+
+Les données d'ambiance et de température de ces mondes sont des éléments fictionnels de présentation ; elles ne sont pas un relevé de météo du joueur.
+
+## 6. Personnages et rencontres
+
+| Monde | Rencontres du catalogue | Intention narrative |
+| --- | --- | --- |
+| Vallée d'Élyra | Lume, Milo | Nommer une lumière, retrouver une mélodie |
+| Royaumes de la Couronne | Brann, Wylla | Accompagner un gardien, veiller sur un œuf |
+| Néo-Arcadia | Pixel, Nyx | Mémoire d'un drone, signal pirate |
+| Noctis Hollow | Agathe, Corvus | Lumière pour un absent, clef déposée par un corbeau |
+| Hélios-9 | I.O., Sagan | Souvenir d'une forêt, route à cartographier |
+| Xibalba Verte | Tala, Olm | Graine de jade, cadence d'un gardien de pierre |
+| Ætheria | Aël, Orion | Souvenir du futur, chant reliant les mondes |
+
+Chaque fiche contient un identifiant, un seuil local, un texte, deux réponses et une récompense en feuilles et étincelles. Les réponses exactes restent dans les données. Une rencontre ne peut être résolue qu'une fois lorsque son identifiant est disponible parmi les rencontres en attente.
+
+Le prochain approfondissement narratif doit partir de ces personnages et de ces situations. Aucun antagoniste, affrontement, fatalité ou système de clan d'un autre projet n'est importé dans cette bible.
+
+## 7. Progression et économie
+
+| Donnée | Rôle |
+| --- | --- |
+| Pas du jour | Lecture de l'activité prise en compte à la date courante |
+| Total de pas | Ouverture des univers |
+| Pas par monde | Avancement de la route choisie |
+| Pas quotidiens par monde | Validation de sa quête quotidienne |
+| Feuilles | Ressource commune gagnée par les rencontres et quêtes |
+| Étincelles | Seconde ressource commune |
+| Journal | Historique des rencontres et réponses |
+
+La quête du monde actif peut être réclamée quand son objectif quotidien est atteint et qu'elle n'a pas déjà été réclamée. Le moteur courant calcule ses récompenses à partir de l'ordre du monde. Les coûts et améliorations du refuge doivent rester ceux réellement raccordés dans l'interface : la présence d'une ressource ne prouve pas une économie complète de construction.
+
+Les seuils sont des paramètres de jeu, pas des objectifs de santé. Leur réglage doit être évalué en termes de lisibilité, cadence de récompense et accessibilité de l'expérience.
+
+## 8. Présentation et animation
+
+Le README décrit vingt compositions de route par univers, chacune utilisant quatre plans : lointain, intermédiaire, terrain et premier plan. La parallaxe et le personnage doivent progresser avec les pas. Le premier plan peut cacher naturellement les jambes, ce qui doit rester cohérent avec le terrain et l'échelle.
+
+La production doit préserver la silhouette de l'explorateur, la continuité de la route et les transitions entre compositions. Les assets WebP et leurs contrôles de dimensions, transparence et intégrité sont documentés dans le dépôt ; la bible ne prétend pas avoir exécuté ces validations.
+
+Le son n'est pas suffisamment décrit dans les sources consultées pour fixer une bande sonore canonique. **Proposition de production :** définir des ambiances propres aux mondes et des retours brefs pour rencontre, quête et ouverture, sans rendre le suivi de la progression dépendant de l'écoute.
+
+## 9. Écrans et parcours utilisateur
+
+Les écrans décrits sont **Voyage, Mondes, Journal et Refuge**. Voyage montre la route active et ses repères. Mondes expose l'atlas et les seuils. Journal permet de relire les rencontres. Refuge rassemble la continuité interdimensionnelle.
+
+La première session doit permettre de comprendre le mode de comptage disponible, de voir un mouvement de route et d'identifier le prochain objectif. Lorsque les pas proviennent du mode découverte, cet état doit être explicite. Les choix narratifs peuvent attendre que le joueur soit disponible pour les lire ; aucune demande retrouvée n'impose une réponse immédiate pendant le déplacement réel.
+
+La taille des textes et cibles tactiles, la réduction des mouvements et la reprise après interruption sont des critères de production. Les fonctions de confort non raccordées doivent être suivies comme travaux à réaliser.
+
+## 10. Sauvegarde et limites du comptage
+
+Le format courant de sauvegarde est versionné en V2. Il inclut monde actif, compteurs globaux et locaux, ressources, rencontres résolues, rencontres en attente et journal. Le moteur prévoit une migration depuis la première aventure et une remise à zéro des objectifs quotidiens lors d'un changement de date.
+
+La fonction de création de sauvegarde contient actuellement des compteurs initiaux non nuls. Ces valeurs doivent être traitées comme l'état de départ fourni par le jeu, et ne jamais être décrites comme des mesures réellement effectuées par le joueur. Toute évolution du parcours de première utilisation devra préciser le traitement de cet état et préserver les sauvegardes existantes.
+
+Le README indique les limites du web : détection au premier plan et mode découverte. Le comptage fiable en arrière-plan ou écran verrouillé appartient à la future application native annoncée. Les totaux et la progression restent locaux dans le périmètre documenté.
+
+## 11. Feuille de route et critères de qualité
+
+| Étape | Critère de résultat |
+| --- | --- |
+| Clarifier l'entrée en jeu | Le joueur sait d'où viennent les pas affichés et ce que fait le mode découverte. |
+| Stabiliser les sept voyages | Le monde actif reçoit les pas ; les autres conservent leur progression ; les seuils ouvrent le bon univers. |
+| Fiabiliser les rencontres | Un seuil ouvre la bonne fiche, un choix valide donne une seule récompense et reste dans le journal. |
+| Fiabiliser les quêtes | Une quête quotidienne se réclame une seule fois ; le changement de date conserve la progression permanente. |
+| Préserver le récit visuel | Les compositions et la parallaxe suivent les pas sans sauts incohérents. |
+| Approfondir le refuge | Définir les usages réels des ressources et leur rapport aux voyages. |
+| Préparer le natif | Raccorder le comptage annoncé sans perdre ni doubler les données existantes. |
+
+Les commandes de validation déjà documentées sont `npm run lint`, `npm run test:engine`, `npm test` et le contrôle de dépendances indiqué au README. Cette modification documentaire ne les a pas exécutées.
+
+## 12. Sources et entretien
+
+- [README : vision, sept univers, présentation et limites actuelles](../README.md).
+- [Données : univers, seuils, routes, quêtes et rencontres](../app/gameData.ts).
+- [Moteur : compteurs, rencontres, récompenses et sauvegarde](../app/gameEngine.ts).
+- [Interface principale citée par le README](../app/GrandPasGameV2.tsx).
+- [Compositions visuelles citées par le README](../app/worldVisualData.ts).
+
+Les paramètres détaillés restent dans les données ; les propositions de cette bible deviennent des éléments du socle seulement après raccordement et vérification. Une retrouvaille fiable de la conversation initiale devra compléter la provenance sans attribuer à Élyra les systèmes d'un autre jeu.
