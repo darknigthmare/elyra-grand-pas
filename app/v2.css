@@ -107,7 +107,9 @@
   animation: hover-lantern 3.2s ease-in-out infinite;
 }
 @keyframes hover-lantern {
-  50% { transform: translate(-8%, -24%) rotate(-7deg); }
+  50% {
+    transform: translate(-8%, -24%) rotate(-7deg);
+  }
 }
 .shadow {
   position: absolute;
@@ -131,7 +133,9 @@
   transform-origin: 50% 87%;
 }
 .impulse {
-  animation: stride 320ms ease-out, swing-foot 320ms steps(1, end);
+  animation:
+    stride 320ms ease-out,
+    swing-foot 320ms steps(1, end);
 }
 .marker {
   position: absolute;
@@ -159,7 +163,11 @@
 .runes .scene-light,
 .spores .scene-light,
 .aether .scene-light {
-  background: radial-gradient(ellipse 42% 50% at var(--light-x) 22%, color-mix(in srgb, var(--sun) 25%, transparent), transparent 70%);
+  background: radial-gradient(
+    ellipse 42% 50% at var(--light-x) 22%,
+    color-mix(in srgb, var(--sun) 25%, transparent),
+    transparent 70%
+  );
 }
 .leaves .scene-light::after,
 .runes .scene-light::after,
@@ -168,11 +176,22 @@
   content: "";
   position: absolute;
   inset: -4%;
-  background: linear-gradient(var(--angle),
-    transparent 42%, var(--sun) 43%, transparent 44% 47%,
-    var(--sun) 49%, transparent 53% 54%, var(--sun) 54.5%, transparent 55% 56%,
-    var(--sun) 56.3%, transparent 58% 63%, var(--sun) 64%, transparent 67% 71%,
-    var(--sun) 71.4%, transparent 72%);
+  background: linear-gradient(
+    var(--angle),
+    transparent 42%,
+    var(--sun) 43%,
+    transparent 44% 47%,
+    var(--sun) 49%,
+    transparent 53% 54%,
+    var(--sun) 54.5%,
+    transparent 55% 56%,
+    var(--sun) 56.3%,
+    transparent 58% 63%,
+    var(--sun) 64%,
+    transparent 67% 71%,
+    var(--sun) 71.4%,
+    transparent 72%
+  );
   mask-image: radial-gradient(ellipse 56% 68% at var(--light-x) 28%, black 13%, transparent 90%);
   opacity: 0.35;
   animation: forest-light 16s ease-in-out infinite alternate;
@@ -227,22 +246,39 @@
   mix-blend-mode: multiply;
 }
 @keyframes bank-of-fog {
-  from { transform: translateX(-10%); }
-  to { transform: translateX(10%); }
+  from {
+    transform: translateX(-10%);
+  }
+  to {
+    transform: translateX(10%);
+  }
 }
 @keyframes forest-light {
-  to { opacity: 0.22; transform: translateX(-3%); }
+  to {
+    opacity: 0.22;
+    transform: translateX(-3%);
+  }
 }
 @keyframes float {
-  50% { transform: translate(-50%, -5px); }
+  50% {
+    transform: translate(-50%, -5px);
+  }
 }
 @keyframes stride {
-  37% { transform: translate(1%, -2.6%) rotate(1deg); }
-  65% { transform: translateY(0.6%) scaleY(0.99); }
+  37% {
+    transform: translate(1%, -2.6%) rotate(1deg);
+  }
+  65% {
+    transform: translateY(0.6%) scaleY(0.99);
+  }
 }
 @keyframes swing-foot {
-  0% { background-position-x: var(--walker-swing); }
-  52% { background-position-x: var(--walker-frame); }
+  0% {
+    background-position-x: var(--walker-swing);
+  }
+  52% {
+    background-position-x: var(--walker-frame);
+  }
 }
 .boot-dust {
   position: absolute;
@@ -262,8 +298,13 @@
   --aura: #b1f1ff;
 }
 @keyframes boot-dust {
-  from { opacity: 0.88; }
-  to { opacity: 0; transform: translate(-450%, -290%) scale(0.7); }
+  from {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-450%, -290%) scale(0.7);
+  }
 }
 .enchanted::before {
   content: "";
@@ -292,11 +333,20 @@
   animation: aura-trail 355ms ease-out;
 }
 @keyframes aura-breath {
-  to { opacity: 0.6; transform: scale(1.13); }
+  to {
+    opacity: 0.6;
+    transform: scale(1.13);
+  }
 }
 @keyframes aura-trail {
-  from { opacity: 1; transform: rotate(45deg); }
-  to { opacity: 0; transform: translate(-920%, -120%) rotate(85deg) scale(0.6); }
+  from {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-920%, -120%) rotate(85deg) scale(0.6);
+  }
 }
 @container (aspect-ratio < 1/1) {
   .vignette {
@@ -308,4 +358,18 @@
   .scenery .mid {
     height: min(43cqh, 52cqw);
   }
+}
+.scenery[data-phase="night"]::before {
+  background: linear-gradient(#192763, #6654a6 56%, #3e51a6);
+}
+.scenery[data-phase="night"] .scene-light {
+  background:
+    radial-gradient(ellipse at 63% 15%, #7fe4ff6e, transparent 46%), linear-gradient(#0b1647bc, #17144488);
+}
+.scenery[data-phase="dawn"] .scene-light {
+  background:
+    radial-gradient(ellipse at 60% 48%, #ffb77d75, transparent 65%), linear-gradient(#f87f9866, #88438329);
+}
+.scenery[data-phase="dusk"] .scene-light {
+  background: linear-gradient(#63357e66, #ff826245 55%, #24225337);
 }

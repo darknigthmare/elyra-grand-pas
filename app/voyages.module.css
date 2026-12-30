@@ -1,0 +1,385 @@
+.page {
+  width: min(1420px, 100%);
+  margin: auto;
+  padding: clamp(18px, 3vw, 48px) var(--gutter) 40px;
+}
+.page header,
+.page h1,
+.page header span,
+.cinema h2,
+.link,
+.prize,
+.prize > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.page header {
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.page h1 {
+  font-size: clamp(26px, 3.2vw, 48px);
+}
+.page h1 svg {
+  color: var(--gold);
+  width: 1em;
+  height: 1em;
+}
+.page header span {
+  font-size: 14px;
+  color: #eddfbc;
+}
+.page header svg,
+.cinema h2 svg,
+.catalog svg,
+.panel h3 svg {
+  color: var(--gold);
+}
+.page header span svg {
+  width: 18px;
+}
+.banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+  width: 100%;
+  padding: clamp(24px, 3vw, 54px);
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid #d5b66eaa;
+  box-shadow: 0 12px 25px #040b194d;
+  min-height: clamp(233px, 25vw, 360px);
+}
+.banner strong {
+  font: 600 clamp(28px, 3.6vw, 58px) / 1.16 var(--serif);
+  letter-spacing: -0.04em;
+}
+.panorama {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.banner .panorama,
+.veil {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 83%;
+  z-index: -2;
+}
+.veil {
+  background:
+    linear-gradient(90deg, #08101ff7, #0b1424a1 34%, transparent 65%),
+    linear-gradient(0deg, #0712289e, transparent 30%);
+  z-index: -1;
+}
+.link {
+  background: linear-gradient(#ffe49d, #ffb84e);
+  color: #322211;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-weight: 900;
+  margin-top: 12px;
+  box-shadow:
+    inset 0 0 0 1px #fff3ae,
+    0 3px #973f11;
+}
+.tiles,
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.tiles button,
+.catalog button,
+.tabs button,
+.runes button {
+  border: 1px solid #d5b66e60;
+  background: #15253b;
+  border-radius: 14px;
+  text-align: left;
+  overflow: hidden;
+}
+.tiles button {
+  padding: clamp(15px, 1.9vw, 33px);
+  justify-content: flex-start;
+  position: relative;
+  isolation: isolate;
+  gap: 19px;
+  background:
+    linear-gradient(115deg, #101d32 24%, #121e30d6 63%, #09142455),
+    var(--art) center/cover;
+}
+.tiles button > svg:first-child {
+  width: 38px;
+  height: 38px;
+  color: var(--shade);
+  filter: drop-shadow(0 1px 9px color-mix(in srgb, var(--shade) 40%, transparent));
+}
+.tiles button > svg:last-child {
+  margin-left: auto;
+  color: var(--gold);
+}
+.tiles b {
+  display: block;
+  font: 600 clamp(17px, 1.48vw, 25px) / 1.35 var(--serif);
+}
+.tiles small,
+.catalog small,
+.panel small {
+  font-size: 14px;
+  color: #c5d5df;
+  display: block;
+  margin-top: 4px;
+}
+.cinema h2 {
+  font-size: 24px;
+  margin: 26px 0 13px;
+}
+.cinema > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(100px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-color: #956c36 #0001;
+}
+.cinema button {
+  background-position: center;
+  background-size: cover;
+  flex-direction: column;
+  box-shadow: inset 0 -70px 44px -15px #091122;
+  border: 1px solid #ffdc883b;
+  border-radius: 11px;
+  aspect-ratio: 1.55;
+  min-height: 106px;
+  justify-content: flex-end;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px;
+}
+.cinema button svg {
+  padding: 6px;
+  border-radius: 50%;
+  background: #0008;
+  width: 33px;
+  height: 33px;
+}
+.cinema button span {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  line-height: 1.2;
+}
+.cinema button:disabled {
+  filter: saturate(0.6);
+  opacity: 0.69;
+}
+.page button:enabled:hover,
+.panel button:enabled:hover {
+  border-color: var(--gold);
+  filter: brightness(1.13);
+}
+.sky {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #fff3;
+  margin: 10px 0;
+}
+.panel h2 {
+  padding-right: 25px;
+}
+.prize {
+  font-size: 15px;
+  justify-content: space-between;
+  margin: 16px 0;
+  color: var(--gold);
+}
+.prize > span {
+  gap: 6px;
+}
+.catalog {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.catalog button {
+  padding: 10px;
+  justify-content: flex-start;
+  font-size: 15px;
+}
+.catalog button > small {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.tabs,
+.runes {
+  display: flex;
+  gap: 5px;
+  margin: 7px 0;
+}
+.tabs button,
+.runes button {
+  flex: 1;
+  font-size: 14px;
+  text-align: center;
+  padding: 5px 3px;
+  line-height: 1.25;
+  border-radius: 9px;
+  min-width: 0;
+}
+.panel button:disabled {
+  opacity: 0.55;
+}
+.tabs button[aria-pressed="true"],
+.runes button[data-on="true"],
+.catalog button[aria-pressed="true"] {
+  border-color: #ffce66;
+  background: linear-gradient(145deg, #543c1a, #232131);
+  color: #ffe49e;
+  opacity: 1;
+}
+.runes button {
+  flex-direction: column;
+  padding: 11px 2px;
+  font-size: 16px;
+  gap: 3px;
+}
+.runes b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0004;
+  color: var(--gold);
+}
+.message {
+  color: #86e3ca;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.mini {
+  width: 37px;
+  aspect-ratio: 1;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.panel h3 {
+  margin-bottom: 12px;
+}
+@media (max-width: 980px) {
+  .tiles {
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tiles button {
+    gap: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .page header {
+    margin-bottom: 14px;
+  }
+  .page header span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .banner {
+    padding: 21px 16px;
+    min-height: 188px;
+    gap: 4px;
+  }
+  .banner .panorama {
+    object-position: 68% 50%;
+  }
+  .banner strong {
+    max-width: 70%;
+  }
+  .banner > span:first-of-type + span {
+    font-size: 10px;
+    letter-spacing: 0.11em;
+  }
+  .veil {
+    background: linear-gradient(90deg, #091022ec, transparent 90%);
+  }
+  .link {
+    margin-top: 8px;
+    font-size: 14px;
+    padding: 8px 14px;
+  }
+  .tiles button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+  .tiles b {
+    font-size: 16px;
+  }
+  .tiles small {
+    font-size: 12px;
+    margin: 0;
+  }
+  .tiles button > svg:first-child {
+    width: 28px;
+    height: 28px;
+  }
+  .tiles button > svg:last-child {
+    position: absolute;
+    right: 10px;
+    top: 15px;
+  }
+  .cinema h2 {
+    font-size: 20px;
+    margin-top: 18px;
+  }
+  .tabs button,
+  .catalog small,
+  .panel small {
+    font-size: 12px;
+  }
+  .catalog button > svg,
+  .tabs button > svg {
+    display: none;
+  }
+  .catalog button {
+    font-size: 13px;
+    padding: 7px;
+    gap: 4px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .runes button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .catalog button > small,
+  .page header span svg {
+    display: none;
+  }
+  .tabs button {
+    font-size: 11px;
+  }
+  .tiles b {
+    font-size: 15px;
+  }
+  .tiles button {
+    padding: 9px;
+  }
+  .page header span {
+    font-size: 11px;
+  }
+  .page h1 {
+    font-size: 23px;
+  }
+}

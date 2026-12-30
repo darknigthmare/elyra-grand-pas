@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Frame, Moon } from "lucide-react";
 import { charts } from "./starCharts";
 import { embeddedArt } from "./Art";
-import { lumeStory } from "./chronicles";
+import { activeCompanion, friends } from "./rpg";
+import { companionSprite } from "./Adventure";
 import { UNIVERSE_BY_ID, type Universe } from "./gameData";
 import type { GameSave } from "./gameEngine";
 import styles from "./postcard.module.css";
@@ -58,7 +59,7 @@ function inscribe(ctx: CanvasRenderingContext2D, world: Universe) {
     }
   }
   ctx.letterSpacing = "6px";
-  ctx.font = '700 35px Cinzel, Georgia, serif';
+  ctx.font = "700 35px Cinzel, Georgia, serif";
   ctx.fillText("ÉLYRA", 86, 108);
   ctx.letterSpacing = "0px";
   ctx.font = '600 87px "Lora Variable", Georgia, serif';
@@ -139,7 +140,7 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
   const [frame, setFrame] = useState(true);
   const [result, setResult] = useState<{ key: string; url: string }>();
   const world = UNIVERSE_BY_ID[save.activeUniverseId];
-  const companion = lumeStory(save.journal)?.companion ?? false;
+  const companion = activeCompanion(save);
   const aura = save.aura ? charts[save.aura].color : "";
   const key = [world.id, night, frame, companion, aura].join("-");
   const ready = result?.key === key;
@@ -153,7 +154,10 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       const css = getComputedStyle(sprite.current!).backgroundImage;
       const source = css.match(/^url\(["']?(.*?)["']?\)$/)?.[1] || "/assets/elyra-walk-cycle-v2.webp";
       const [art, hero, lume] = await Promise.all([
-        load(world.image), load(source), companion ? load("/portraits/lume.svg") : null, document.fonts.ready,
+        load(world.image),
+        load(source),
+        companion ? load(companionSprite(companion)) : null,
+        document.fonts.ready,
       ]);
       if (!live || !canvas.current) return;
       paint(canvas.current, world, art, hero, lume, aura, night, frame);
@@ -163,7 +167,9 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
         setResult({ key, url: blobUrl });
       }, "image/png");
     }
-    void render().catch(() => { if (live) setResult({ key, url: "" }); });
+    void render().catch(() => {
+      if (live) setResult({ key, url: "" });
+    });
     return () => {
       live = false;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -175,20 +181,53 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       <div className="eyebrow">Souvenir · {world.order} / 7</div>
       <h2>Carte postale</h2>
       <span className={"sprite " + styles.spriteSource} hidden ref={sprite} />
-      <canvas ref={canvas} width={width} height={height} className={styles.card} role="img"
-        aria-label={world.name + " · " + world.routeName + (companion ? " avec Lume" : "") + (night ? " au crépuscule" : "")} />
+      <canvas
+        ref={canvas}
+        width={width}
+        height={height}
+        className={styles.card}
+        role="img"
+        aria-label={
+          world.name +
+          " · " +
+          world.routeName +
+          (companion ? " avec " + friends[companion].name : "") +
+          (night ? " au crépuscule" : "")
+        }
+      />
       <div className={styles.options}>
-        <button aria-pressed={night} onClick={() => { setResult(undefined); setNight(!night); }}>
-          <Moon />Crépuscule
+        <button
+          aria-pressed={night}
+          onClick={() => {
+            setResult(undefined);
+            setNight(!night);
+          }}
+        >
+          <Moon />
+          Crépuscule
         </button>
-        <button aria-pressed={frame} onClick={() => { setResult(undefined); setFrame(!frame); }}>
-          <Frame />Légende
+        <button
+          aria-pressed={frame}
+          onClick={() => {
+            setResult(undefined);
+            setFrame(!frame);
+          }}
+        >
+          <Frame />
+          Légende
         </button>
       </div>
-      {ready && !url && <p role="alert">Impossible de préparer la carte. Rouvrez cet écran pour réessayer.</p>}
-      <a className={"gold " + styles.download} href={url || undefined} aria-disabled={!url}
-        download={"elyra-" + world.id + (night ? "-crepuscule" : "") + ".png"}>
-        <Download />{ready ? "Télécharger en PNG" : "Préparation…"}
+      {ready && !url && (
+        <p role="alert">Impossible de préparer la carte. Rouvrez cet écran pour réessayer.</p>
+      )}
+      <a
+        className={"gold " + styles.download}
+        href={url || undefined}
+        aria-disabled={!url}
+        download={"elyra-" + world.id + (night ? "-crepuscule" : "") + ".png"}
+      >
+        <Download />
+        {ready ? "Télécharger en PNG" : "Préparation…"}
       </a>
     </>
   );

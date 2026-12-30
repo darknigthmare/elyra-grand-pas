@@ -1,4 +1,22 @@
-import { ALL_ENCOUNTERS, UNIVERSE_BY_ID, UNIVERSES, type Encounter, type Universe, type UniverseId } from "./gameData";
+import {
+  ALL_ENCOUNTERS,
+  UNIVERSE_BY_ID,
+  UNIVERSES,
+  type Encounter,
+  type Universe,
+  type UniverseId,
+} from "./gameData";
+import { createRpg, normalizeRpg, tickRpg, type RpgState } from "./rpg";
+import { healthDate, normalizeHealth, type HealthLedger } from "./health";
+import {
+  villageSave,
+  newSeason,
+  seasonSave,
+  period,
+  seenMovies,
+  type Village,
+  type Season,
+} from "./expansion";
 import { charts, solved } from "./starCharts";
 
 export const STORAGE_KEY_V1 = "elyra-grand-pas-v1";
@@ -42,6 +60,11 @@ export type GameSave = {
   resolvedEncounters: string[];
   pendingEncounters: string[];
   journal: JournalEntry[];
+  rpg: RpgState;
+  health: HealthLedger;
+  village: Village;
+  season: Season;
+  movies: UniverseId[];
 };
 
 type LegacySave = {
@@ -97,16 +120,18 @@ function normalizeJournal(value: unknown): JournalEntry[] {
   for (const candidate of value) {
     if (!candidate || typeof candidate !== "object") continue;
     const entry = candidate as Partial<JournalEntry>;
-    const encounter = typeof entry.encounterId === "string" ? ENCOUNTER_BY_ID.get(entry.encounterId) : undefined;
+    const encounter =
+      typeof entry.encounterId === "string" ? ENCOUNTER_BY_ID.get(entry.encounterId) : undefined;
     if (
-      !encounter
-      || seen.has(encounter.id)
-      || entry.universeId !== encounter.universeId
-      || typeof entry.choice !== "string"
-      || !(encounter.choices as readonly string[]).includes(entry.choice)
-      || typeof entry.resolvedAt !== "string"
-      || entry.resolvedAt.length === 0
-    ) continue;
+      !encounter ||
+      seen.has(encounter.id) ||
+      entry.universeId !== encounter.universeId ||
+      typeof entry.choice !== "string" ||
+      !(encounter.choices as readonly string[]).includes(entry.choice) ||
+      typeof entry.resolvedAt !== "string" ||
+      entry.resolvedAt.length === 0
+    )
+      continue;
     seen.add(encounter.id);
     journal.push({
       encounterId: encounter.id,
@@ -125,12 +150,10 @@ function reconcileEncounterState(save: GameSave): GameSave {
     ...journal.map((entry) => entry.encounterId),
   ]);
   const resolved = new Set(resolvedEncounters);
-  const pendingEncounters = ALL_ENCOUNTERS
-    .filter((encounter) => (
-      !resolved.has(encounter.id)
-      && save.worldProgress[encounter.universeId].steps >= encounter.at
-    ))
-    .map((encounter) => encounter.id);
+  const pendingEncounters = ALL_ENCOUNTERS.filter(
+    (encounter) =>
+      !resolved.has(encounter.id) && save.worldProgress[encounter.universeId].steps >= encounter.at,
+  ).map((encounter) => encounter.id);
 
   return { ...save, resolvedEncounters, pendingEncounters, journal };
 }
@@ -169,6 +192,11 @@ export function createDefaultSave(dateKey = localDateKey()): GameSave {
     resolvedEncounters: [],
     pendingEncounters: [],
     journal: [],
+    rpg: createRpg(),
+    health: {},
+    village: villageSave(),
+    season: newSeason(dateKey),
+    movies: [],
   };
 }
 
@@ -183,11 +211,13 @@ export function migrateLegacySave(raw: LegacySave, dateKey = localDateKey()): Ga
   save.worldProgress["vallee-elyra"].dailySteps = legacySteps;
   save.worldProgress["vallee-elyra"].claimedQuest = raw.claimedQuest === true;
   save.resolvedEncounters = uniqueKnownEncounterIds(raw.encounters);
+  save.rpg = normalizeRpg(undefined, save);
   return reconcileEncounterState(save);
 }
 
 export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefuge?: unknown): GameSave {
-  if (!raw || typeof raw !== "object") return { ...createDefaultSave(dateKey), refuge: normalizeRefuge(legacyRefuge) };
+  if (!raw || typeof raw !== "object")
+    return { ...createDefaultSave(dateKey), refuge: normalizeRefuge(legacyRefuge) };
   const value = raw as Partial<GameSave>;
   if (value.schemaVersion !== 2) {
     return { ...migrateLegacySave(raw as LegacySave, dateKey), refuge: normalizeRefuge(legacyRefuge) };
@@ -201,11 +231,16 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
   const demoStepsTotal = Math.min(totalSteps, finiteNumber(value.demoStepsTotal, 0));
   const motionStepsTotal = Math.min(totalSteps - demoStepsTotal, finiteNumber(value.motionStepsTotal, 0));
   const demoStepsToday = Math.min(stepsToday, demoStepsTotal, finiteNumber(value.demoStepsToday, 0));
-  const motionStepsToday = Math.min(stepsToday - demoStepsToday, motionStepsTotal, finiteNumber(value.motionStepsToday, 0));
-  const requestedUniverseId = isKnownUniverseId(value.activeUniverseId) ? value.activeUniverseId : fallback.activeUniverseId;
-  const activeUniverseId = totalSteps >= UNIVERSE_BY_ID[requestedUniverseId].unlockAt
-    ? requestedUniverseId
-    : "vallee-elyra";
+  const motionStepsToday = Math.min(
+    stepsToday - demoStepsToday,
+    motionStepsTotal,
+    finiteNumber(value.motionStepsToday, 0),
+  );
+  const requestedUniverseId = isKnownUniverseId(value.activeUniverseId)
+    ? value.activeUniverseId
+    : fallback.activeUniverseId;
+  const activeUniverseId =
+    totalSteps >= UNIVERSE_BY_ID[requestedUniverseId].unlockAt ? requestedUniverseId : "vallee-elyra";
 
   const worldProgress = emptyWorldProgress();
   let hasPerWorldDailyProgress = false;
@@ -213,9 +248,10 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
     const candidate = value.worldProgress?.[universe.id];
     const fallbackProgress = fallback.worldProgress[universe.id];
     const steps = finiteNumber(candidate?.steps, fallbackProgress.steps);
-    const hasDailySteps = typeof candidate?.dailySteps === "number"
-      && Number.isFinite(candidate.dailySteps)
-      && candidate.dailySteps >= 0;
+    const hasDailySteps =
+      typeof candidate?.dailySteps === "number" &&
+      Number.isFinite(candidate.dailySteps) &&
+      candidate.dailySteps >= 0;
     hasPerWorldDailyProgress ||= hasDailySteps;
     worldProgress[universe.id] = {
       steps,
@@ -231,7 +267,13 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
   }
 
   const constellations = Array.isArray(value.constellations)
-    ? [...new Set(value.constellations.filter(id => isKnownUniverseId(id) && totalSteps >= UNIVERSE_BY_ID[id].unlockAt))]
+    ? [
+        ...new Set(
+          value.constellations.filter(
+            (id) => isKnownUniverseId(id) && totalSteps >= UNIVERSE_BY_ID[id].unlockAt,
+          ),
+        ),
+      ]
     : [];
   const normalized = reconcileEncounterState({
     schemaVersion: 2,
@@ -253,7 +295,14 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
     resolvedEncounters: uniqueKnownEncounterIds(value.resolvedEncounters),
     pendingEncounters: uniqueKnownEncounterIds(value.pendingEncounters),
     journal: normalizeJournal(value.journal),
+    rpg: createRpg(),
+    health: normalizeHealth(value.health),
+    village: villageSave(),
+    season: seasonSave(value.season, savedDateKey),
+    movies: seenMovies(value.movies),
   });
+  normalized.village = villageSave(value.village, normalized.resolvedEncounters, normalized.season);
+  normalized.rpg = normalizeRpg(value.rpg, normalized);
   const save = refreshDay(normalized, dateKey);
   return value.ending ? finishJourney(save, value.ending) : save;
 }
@@ -262,7 +311,15 @@ export function refreshDay(save: GameSave, dateKey = localDateKey()): GameSave {
   if (save.dateKey === dateKey) return save;
   const worldProgress = emptyWorldProgress();
   for (const { id } of UNIVERSES) worldProgress[id].steps = save.worldProgress[id].steps;
-  return { ...save, dateKey, stepsToday: 0, demoStepsToday: 0, motionStepsToday: 0, worldProgress };
+  return {
+    ...save,
+    dateKey,
+    season: seasonSave(save.season, dateKey),
+    stepsToday: 0,
+    demoStepsToday: 0,
+    motionStepsToday: 0,
+    worldProgress,
+  };
 }
 
 export function isUniverseUnlocked(save: GameSave, universeId: UniverseId) {
@@ -271,8 +328,10 @@ export function isUniverseUnlocked(save: GameSave, universeId: UniverseId) {
 }
 
 function worldComplete(save: GameSave, universe: Universe) {
-  return save.worldProgress[universe.id].steps >= universe.routeGoal
-    && universe.encounters.every(({ id }) => save.resolvedEncounters.includes(id));
+  return (
+    save.worldProgress[universe.id].steps >= universe.routeGoal &&
+    universe.encounters.every(({ id }) => save.resolvedEncounters.includes(id))
+  );
 }
 
 export function completedWorlds(save: GameSave) {
@@ -284,13 +343,18 @@ export function travelerLevel(save: GameSave) {
     const reached = Math.min(1, save.worldProgress[world.id].steps / world.routeGoal);
     return total + Math.floor(reached * (world.milestones.length - 1));
   }, 0);
-  return 1 + landmarks + save.resolvedEncounters.length + save.constellations.length + completedWorlds(save).length;
+  return (
+    1 + landmarks + save.resolvedEncounters.length + save.constellations.length + completedWorlds(save).length
+  );
 }
 
 export function lightConstellation(save: GameSave, id: UniverseId, path: readonly number[]) {
-  if (!isUniverseUnlocked(save, id) || save.constellations.includes(id) || !solved(charts[id], path)) return save;
+  if (!isUniverseUnlocked(save, id) || save.constellations.includes(id) || !solved(charts[id], path))
+    return save;
   return {
-    ...save, constellations: [...save.constellations, id], aura: id,
+    ...save,
+    constellations: [...save.constellations, id],
+    aura: id,
     leaves: safeAdd(save.leaves, STAR_REWARD.leaves),
     sparks: safeAdd(save.sparks, STAR_REWARD.sparks),
   };
@@ -312,11 +376,21 @@ function awardCompletion(before: GameSave, after: GameSave, universe: Universe):
 }
 
 export function finishJourney(save: GameSave, ending: Ending): GameSave {
-  if (save.ending || (ending !== "home" && ending !== "road") || completedWorlds(save).length !== UNIVERSES.length) return save;
+  if (
+    save.ending ||
+    (ending !== "home" && ending !== "road") ||
+    completedWorlds(save).length !== UNIVERSES.length
+  )
+    return save;
   return { ...save, ending };
 }
 
-export function addStepsToSave(save: GameSave, amount: number, source?: "demo" | "motion"): GameSave {
+export function addStepsToSave(
+  save: GameSave,
+  amount: number,
+  source?: "demo" | "motion",
+  creditedDate = save.dateKey,
+): GameSave {
   if (!Number.isFinite(amount) || amount <= 0) return save;
   const safeAmount = Math.min(MAX_COUNTER - save.totalSteps, Math.floor(amount));
   if (!safeAmount) return save;
@@ -324,24 +398,37 @@ export function addStepsToSave(save: GameSave, amount: number, source?: "demo" |
   if (!universe) return save;
   const currentWorld = save.worldProgress[universe.id];
 
+  const today = creditedDate === save.dateKey;
+  if (!today && (source !== "motion" || creditedDate > save.dateKey || !healthDate(creditedDate)))
+    return save;
+  const dayAmount = today ? safeAmount : 0;
+  const prior = save.health[creditedDate] ?? (today ? save.motionStepsToday : 0);
   const next = reconcileEncounterState({
     ...save,
-    stepsToday: safeAdd(save.stepsToday, safeAmount),
+    health:
+      source === "motion"
+        ? normalizeHealth({ ...save.health, [creditedDate]: safeAdd(prior, safeAmount) })
+        : save.health,
+    season:
+      period(creditedDate) === save.season.period
+        ? { ...save.season, steps: Math.min(1500, save.season.steps + safeAmount) }
+        : save.season,
+    stepsToday: safeAdd(save.stepsToday, dayAmount),
     totalSteps: safeAdd(save.totalSteps, safeAmount),
     demoStepsToday: save.demoStepsToday + (source === "demo" ? safeAmount : 0),
     demoStepsTotal: save.demoStepsTotal + (source === "demo" ? safeAmount : 0),
-    motionStepsToday: save.motionStepsToday + (source === "motion" ? safeAmount : 0),
+    motionStepsToday: save.motionStepsToday + (source === "motion" ? dayAmount : 0),
     motionStepsTotal: save.motionStepsTotal + (source === "motion" ? safeAmount : 0),
     worldProgress: {
       ...save.worldProgress,
       [universe.id]: {
         ...currentWorld,
         steps: safeAdd(currentWorld.steps, safeAmount),
-        dailySteps: safeAdd(currentWorld.dailySteps, safeAmount),
+        dailySteps: safeAdd(currentWorld.dailySteps, dayAmount),
       },
     },
   });
-  return awardCompletion(save, next, universe);
+  return tickRpg(awardCompletion(save, next, universe), safeAmount);
 }
 
 export function selectUniverse(save: GameSave, universeId: UniverseId): GameSave {
@@ -352,26 +439,38 @@ export function encounterById(id: string | undefined): Encounter | undefined {
   return id ? ENCOUNTER_BY_ID.get(id) : undefined;
 }
 
-export function resolveEncounter(save: GameSave, encounterId: string, choice: string, resolvedAt = new Date().toISOString()): GameSave {
+export function resolveEncounter(
+  save: GameSave,
+  encounterId: string,
+  choice: string,
+  resolvedAt = new Date().toISOString(),
+): GameSave {
   const encounter = encounterById(encounterId);
   if (
-    !encounter
-    || save.resolvedEncounters.includes(encounterId)
-    || !save.pendingEncounters.includes(encounterId)
-    || !(encounter.choices as readonly string[]).includes(choice)
-  ) return save;
+    !encounter ||
+    save.resolvedEncounters.includes(encounterId) ||
+    !save.pendingEncounters.includes(encounterId) ||
+    !(encounter.choices as readonly string[]).includes(choice)
+  )
+    return save;
 
-  const safeResolvedAt = typeof resolvedAt === "string" && resolvedAt.length > 0
-    ? resolvedAt
-    : new Date().toISOString();
-  return awardCompletion(save, {
-    ...save,
-    leaves: safeAdd(save.leaves, encounter.rewardLeaves),
-    sparks: safeAdd(save.sparks, encounter.rewardSparks),
-    pendingEncounters: save.pendingEncounters.filter((id) => id !== encounterId),
-    resolvedEncounters: [...save.resolvedEncounters, encounterId],
-    journal: [{ encounterId, universeId: encounter.universeId, choice, resolvedAt: safeResolvedAt }, ...save.journal],
-  }, UNIVERSE_BY_ID[encounter.universeId]);
+  const safeResolvedAt =
+    typeof resolvedAt === "string" && resolvedAt.length > 0 ? resolvedAt : new Date().toISOString();
+  return awardCompletion(
+    save,
+    {
+      ...save,
+      leaves: safeAdd(save.leaves, encounter.rewardLeaves),
+      sparks: safeAdd(save.sparks, encounter.rewardSparks),
+      pendingEncounters: save.pendingEncounters.filter((id) => id !== encounterId),
+      resolvedEncounters: [...save.resolvedEncounters, encounterId],
+      journal: [
+        { encounterId, universeId: encounter.universeId, choice, resolvedAt: safeResolvedAt },
+        ...save.journal,
+      ],
+    },
+    UNIVERSE_BY_ID[encounter.universeId],
+  );
 }
 
 export function upgradeCost(save: GameSave, kind: UpgradeKind) {

@@ -2123,3 +2123,76 @@ dialog:has(.sheet .choice) {
     font-size: 11px;
   }
 }
+dialog:is(
+  [data-page="village"],
+  [data-page="season"],
+  [data-page="boss"],
+  [data-page="friends"],
+  [data-page="gear"],
+  [data-page="coop"],
+  [data-page="cloud"],
+  [data-page="health"]
+) {
+  width: min(620px, calc(100% - 24px));
+  --pad: clamp(16px, 3vw, 26px);
+}
+dialog[data-page="film"] {
+  width: min(1080px, calc(100% - 24px));
+}
+dialog[data-page="film"] .sheet {
+  padding: 0;
+}
+.build-town {
+  display: flex;
+  width: 100%;
+  background: #ffde9a14;
+  border-block: 1px solid #ffd47c55;
+  color: var(--gold);
+  font-size: 15px;
+}
+@media (min-width: 841px) and (max-width: 1260px) {
+  nav button {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  nav {
+    gap: 4px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .purse button:first-child {
+    gap: 6px;
+    margin-right: 0;
+  }
+}
+@media (min-width: 841px) and (max-width: 975px) {
+  nav .lucide {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  nav button {
+    min-width: 0;
+    padding: 0 1px;
+    font-size: clamp(10px, 2.93vw, 12px);
+  }
+}
+@media (min-width: 540px) and (max-height: 630px) and (orientation: landscape) and (max-width: 920px) {
+  .top nav button {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+  }
+  .top nav .lucide {
+    display: block;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+  }
+  .top nav {
+    gap: 0;
+  }
+}

@@ -444,6 +444,7 @@ export function Refuge({
   ending,
   showRoute,
   openStars,
+  openBuilder,
 }: {
   save: GameSave;
   improve: (kind: UpgradeKind) => void;
@@ -451,6 +452,7 @@ export function Refuge({
   ending: () => void;
   showRoute: (w: Universe) => void;
   openStars?: () => void;
+  openBuilder: () => void;
 }) {
   const done = completedWorlds(save);
   const { refugeLevel, observatoryLevel } = save.refuge;
@@ -465,11 +467,15 @@ export function Refuge({
       <div className={`${styles.columns} ${styles.refuge}`}>
         <section className={`${styles.frame} ${styles.haven}`}>
           <RefugeScene
+            village={save.village}
             level={refugeLevel}
             observatory={observatoryLevel}
             completed={done.map((w) => w.id)}
             reducedMotion={quiet}
           />
+          <button className="build-town" onClick={openBuilder}>
+            <House size={18} /> Aménager le refuge <ChevronRight size={16} />
+          </button>
           <div className={styles.gate}>
             <h2>La Porte de l’Aube</h2>
             <p>
@@ -553,7 +559,9 @@ export function Refuge({
                         </>
                       )}
                       <Pixel name={resource} size={21} />
-                      <span className="sr" id={resource + "-unit"}>{nest ? "feuilles" : "étincelles"}</span>
+                      <span className="sr" id={resource + "-unit"}>
+                        {nest ? "feuilles" : "étincelles"}
+                      </span>
                     </strong>
                   </div>
                   <button

@@ -1,3 +1,6 @@
+import type { GameSave } from "./gameEngine";
+import type { Phase } from "./expansion";
+import { TravelerStyle } from "./Adventure";
 import { memo, useState, type CSSProperties } from "react";
 import { charts } from "./starCharts";
 import { artwork } from "./Art";
@@ -38,7 +41,8 @@ export const Scenery = memo(function Scenery({
   steps,
   sequence,
   quiet,
-  companion,
+  save,
+  phase,
   aura = null,
   twilight = false,
   paused = false,
@@ -47,7 +51,8 @@ export const Scenery = memo(function Scenery({
   steps: number;
   sequence: number;
   quiet: boolean;
-  companion: boolean;
+  save: GameSave;
+  phase: Phase;
   aura?: UniverseId | null;
   twilight?: boolean;
   paused?: boolean;
@@ -103,6 +108,7 @@ export const Scenery = memo(function Scenery({
     <div
       aria-hidden="true"
       className={"scenery " + world.ambient + (twilight ? " twilight" : "")}
+      data-phase={phase}
       data-paused={paused || quiet}
       data-route-segment={scene.segmentIndex + 1}
       style={
@@ -129,7 +135,7 @@ export const Scenery = memo(function Scenery({
       <Atmosphere weather={world.ambient} twilight={twilight} paused={paused} quiet={quiet} />
       <div className="vignette" />
       <div className={"traveler" + (aura ? " enchanted" : "")}>
-        {companion && <div className="lume" style={{ backgroundImage: artwork("/portraits/lume.svg") }} />}
+        <TravelerStyle save={save} />
         <div className="shadow" />
         <div className="sprite-wrap" key={sequence}>
           <div className={"sprite" + (stride ? " impulse" : "")} />

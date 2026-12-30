@@ -14,11 +14,19 @@ import { chapters, consequence, finale, lumeStory } from "./chronicles";
 import { parseGame } from "./saveGame";
 import { artwork, Crest, fmt, Reward } from "./Art";
 import type { SoundMix } from "./soundscape";
+import { Adventure } from "./Adventure";
+import { Builder, SeasonPanel } from "./Journeys";
+import { Online } from "./Online";
+import { Health } from "./HealthPanel";
+import { Film, Lighting } from "./Films";
+import { phases, type LightMode } from "./expansion";
 import { Constellations } from "./Constellations";
 import { Postcard } from "./Postcard";
 import { Portrait, Quest } from "./Book";
 
 export type Overlay =
+  | { kind: "film"; world: Universe }
+  | { kind: "friends" | "gear" | "boss" | "season" | "village" | "cloud" | "coop" | "health" | "sky" }
   | { kind: "photo" | "stars" | "settings" | "stats" | "sensor" | "help" | "quest" | "reset" | "ending" }
   | { kind: "route"; world: Universe }
   | { kind: "import"; save: GameSave }
@@ -34,7 +42,10 @@ type Props = {
   meet: (e: Encounter) => void;
   showEnding: () => void;
   demo: () => void;
-  replaceSave: (value: GameSave) => void;
+  replaceSave: (value: GameSave, fromCloud?: boolean) => void;
+  commit: (value: GameSave) => void;
+  lightMode: LightMode;
+  changeLight: (mode: LightMode) => void;
   twilight: boolean;
   mix: SoundMix;
   changeMix: (value: SoundMix) => void;
@@ -48,7 +59,7 @@ type Props = {
   finish: (ending: Ending) => void;
 };
 
-function Sheet({ children, close }: { children: ReactNode; close: () => void }) {
+function Sheet({ children, close, kind }: { children: ReactNode; close: () => void; kind: Overlay["kind"] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current!;
@@ -58,6 +69,7 @@ function Sheet({ children, close }: { children: ReactNode; close: () => void }) 
   return (
     <dialog
       ref={dialog}
+      data-page={kind}
       onCancel={close}
       aria-label="Carnet d’Élyra"
       onPointerDown={(event) => {
@@ -82,7 +94,17 @@ function Cover({ world, encounter }: { world: Universe; encounter?: Encounter })
   );
 }
 
-function SettingsPage({ mix, changeMix, save, open, toggleSound, toggleQuiet, quiet, sound }: Props) {
+function SettingsPage({
+  lightMode,
+  mix,
+  changeMix,
+  save,
+  open,
+  toggleSound,
+  toggleQuiet,
+  quiet,
+  sound,
+}: Props) {
   const [problem, setProblem] = useState("");
   const input = useRef<HTMLInputElement>(null);
   function exportFile() {
@@ -90,7 +112,9 @@ function SettingsPage({ mix, changeMix, save, open, toggleSound, toggleQuiet, qu
     const link = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: "application/json" }));
     a.href = link;
     a.download = "elyra-" + save.dateKey + ".json";
+    document.body.append(a);
     a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(link), 1000);
   }
   async function importFile(file?: File) {
@@ -140,10 +164,22 @@ function SettingsPage({ mix, changeMix, save, open, toggleSound, toggleQuiet, qu
         Réduire les animations
         <i />
       </button>
+      <button className="action-row" onClick={() => open({ kind: "sky" })}>
+        Éclairage · {lightMode === "auto" ? "Heure locale" : phases[lightMode]}
+        <ChevronRight />
+      </button>
+      <button className="action-row" onClick={() => open({ kind: "health" })}>
+        Santé et pas du téléphone
+        <ChevronRight />
+      </button>
+      <button className="action-row" onClick={() => open({ kind: "cloud" })}>
+        Sauvegarde cloud
+        <ChevronRight />
+      </button>
       <h3>Sauvegarde locale</h3>
       <p>
-        Votre aventure reste dans ce navigateur. Gardez une copie pour changer d’appareil ou effacer vos
-        données de navigation.
+        Une copie reste sur cet appareil. Exportez-la avant de changer d’appareil ou d’effacer vos données de
+        navigation.
       </p>
       <div className="file-actions">
         <button onClick={exportFile}>
@@ -173,7 +209,7 @@ function SettingsPage({ mix, changeMix, save, open, toggleSound, toggleQuiet, qu
   );
 }
 
-function RoutePage({ save, overlay, meet, showEnding, choose, close }: Props) {
+function RoutePage({ save, open, overlay, meet, showEnding, choose, close }: Props) {
   if (overlay.kind !== "route") return null;
   const w = overlay.world;
   const done = completedWorlds(save);
@@ -241,6 +277,11 @@ function RoutePage({ save, overlay, meet, showEnding, choose, close }: Props) {
               Retour au sentier
             </button>
           )}
+          {completed && save.activeUniverseId === w.id && (
+            <button className="action-row" onClick={() => open({ kind: "boss" })}>
+              Défier le gardien <ChevronRight />
+            </button>
+          )}
           {completed && next && (
             <button className="subtle" onClick={close}>
               Rester ici
@@ -256,6 +297,23 @@ function Content(props: Props) {
   const { overlay, save, open, close, choose, claim, demo, replaceSave, answer, finish } = props;
   const w = UNIVERSE_BY_ID[save.activeUniverseId];
   switch (overlay.kind) {
+    case "boss":
+    case "friends":
+    case "gear":
+      return <Adventure save={save} commit={props.commit} section={overlay.kind} />;
+    case "season":
+      return <SeasonPanel {...props} key={save.season.period} />;
+    case "village":
+      return <Builder {...props} />;
+    case "coop":
+    case "cloud":
+      return <Online section={overlay.kind} save={save} restore={(s) => replaceSave(s, true)} />;
+    case "health":
+      return <Health save={save} />;
+    case "sky":
+      return <Lighting mode={props.lightMode} change={props.changeLight} world={w} />;
+    case "film":
+      return <Film world={overlay.world} close={close} quiet={props.quiet} save={save} />;
     case "stars":
       return <Constellations {...props} />;
     case "photo":
@@ -308,8 +366,14 @@ function Content(props: Props) {
           <h3>Un ciel par monde</h3>
           <p>
             À l’arrêt, ouvrez les constellations. Reliez les étoiles pour faire apparaître une aura autour du
-            voyageur. Touchez la météo pour passer au crépuscule ou l’appareil photo pour garder une carte
-            postale.
+            voyageur. La lumière suit l’heure locale. Touchez la météo pour la changer ou l’appareil photo
+            pour garder une carte postale.
+          </p>
+          <h3>Aventures</h3>
+          <p>
+            Choisissez un compagnon, entrez dans la brèche saisonnière ou rejoignez des amis. Après chaque
+            route, affrontez son gardien à l’arrêt pour gagner des reliques. Les défis sont facultatifs. Au
+            refuge, créez un village et invitez les personnages du journal.
           </p>
           <h3>Sept traces pour une porte</h3>
           <p>
@@ -383,6 +447,10 @@ function Content(props: Props) {
           </button>
           <button className="subtle" onClick={close}>
             Plus tard
+          </button>
+          <button className="action-row" onClick={() => open({ kind: "health" })}>
+            Importer les pas du téléphone
+            <ChevronRight />
           </button>
         </>
       );
@@ -475,7 +543,7 @@ function Content(props: Props) {
 
 export function GameDialog(props: Props) {
   return (
-    <Sheet close={props.close}>
+    <Sheet close={props.close} kind={props.overlay.kind}>
       <Content {...props} />
     </Sheet>
   );

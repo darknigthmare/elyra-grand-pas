@@ -23,13 +23,29 @@ Dans la Vallée d’Élyra, vous rencontrez Lume à 2 000 pas, puis Milo à 2 35
 
 Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refuge** ou le **Journal**. Vous choisissez l’une des deux fins pour cette partie. Vous pouvez ensuite la relire et continuer à explorer.
 
+## Aventures
+
+- **Compagnons** permet de partir avec Mousse dès le premier pas. Selon vos décisions et votre distance, Lume, Pico et Nova peuvent le rejoindre. Les pas aux côtés d’un allié renforcent sa compétence et le transforment à 600 puis à 2 400 pas.
+- **Gardiens** propose un duel facultatif par monde après le dernier repère. Vos pas remplissent la réserve d’élan. Une entrée coûte 300 points. Observez la prochaine attaque, parez le coup ou interrompez-le. Ouvrez ensuite **Arsenal** pour équiper les armes, armures et parures gagnées. Voir le [guide des sept duels](docs/GARDIENS.md).
+- **Construction** donne accès aux trois terrasses du refuge. Sélectionnez une terrasse, achetez un bâtiment puis invitez un personnage rencontré. Dans **Habitants**, récoltez une fois par jour les ressources de toutes les terrasses habitées. Les bâtiments rangés restent disponibles. Vous pouvez les déplacer sans racheter leur emplacement.
+- La **brèche de saison** propose chaque trimestre un paysage et une énigme. Les pas de tous les mondes ouvrent les trois sceaux. À 1 500 pas, suivez l’indice pour trouver le bon ordre et débloquer un décor permanent. Vous pouvez revoir les autres paysages toute l’année.
+- **Cinématiques** permet de revoir les trois scènes de chaque chapitre accessible. Vous pouvez avancer à votre rythme, mettre en pause ou passer une scène. Réduire les animations dans les réglages désactive le démarrage automatique à l’entrée dans un monde.
+
+## Jouer à plusieurs et changer d’appareil
+
+Sur un serveur configuré, **Expéditions** réunit deux à huit joueurs par code d’invitation. L’équipe choisit un objectif commun, de 2 000 à 100 000 pas, avec ou sans simulation. **Sauvegarde cloud** utilise une clé privée distincte, à conserver pour restaurer sa progression sur un autre navigateur. Ces deux options sont facultatives. Lisez le [guide du jeu en ligne](docs/EN_LIGNE.md) avant de partager un code ou d’activer les envois.
+
+Sur Node avec un disque persistant, les données restent dans `.elyra-data` ou dans le dossier `ELYRA_DATA_DIR`. Sur Vercel, configurez le stockage Redis REST dans les variables du serveur. Sans stockage, la campagne locale reste jouable. Le fichier autonome et les applications embarquées permettent le transfert local par JSON.
+
+Les [projets Android et iOS](docs/MOBILE.md) se préparent après la génération du fichier autonome. Dans **Réglages → Santé et pas du téléphone**, autorisez la lecture des pas de Health Connect ou de Santé. Le téléphone ou la montre enregistre les pas écran verrouillé. Élyra les rapproche des pas déjà comptés à la réouverture, dans la limite de sept jours. Cette option nécessite une application native compilée.
+
 ## Lire le ciel et garder un souvenir
 
 Ouvrez **Constellations** dans le voyage ou au refuge pour jouer à l’arrêt. Chaque monde accessible dévoile une figure. Partez de l’étoile dorée et parcourez chaque trait une seule fois. Vous pouvez toucher les étoiles, glisser de l’une à l’autre ou utiliser la touche de tabulation puis Entrée. En cas d’impasse, annulez un trait ou demandez un indice.
 
 Chaque première réussite vous donne 12 feuilles et 2 étincelles et équipe une aura. Vous pouvez la retirer, en choisir une autre ou rejouer. Du niveau 1 au niveau 50, chaque nouveau repère après le départ, chaque rencontre résolue, chaque trace et chaque constellation comptent pour un niveau. Les énigmes restent facultatives pour ouvrir la Porte.
 
-Sur la route, touchez la météo pour passer du jour au crépuscule. La vue immersive masque les commandes principales. L’appareil photo prépare une carte de 1 536 × 864 pixels avec votre personnage, son aura et, si elle vous accompagne, Lume. Vous pouvez régler la lumière et le cadre de la carte avant de la télécharger en PNG.
+La lumière suit l’heure locale. Touchez la météo pour fixer l’aube, le jour, le crépuscule ou la nuit, ou pour revenir au cycle automatique. La vue immersive masque les commandes principales. L’appareil photo prépare une carte de 1 536 × 864 pixels avec votre personnage, son aura et votre éventuel compagnon. Vous pouvez régler la lumière et le cadre de la carte avant de la télécharger en PNG.
 
 ## Les sept univers
 
@@ -82,12 +98,17 @@ npm audit --omit=dev
 
 `npm run test:engine` vérifie la progression jusqu’au niveau 50, les énigmes et leurs indices, les choix, les portraits, la détection des pas et la continuité des décors. `npm test` inclut cette suite, contrôle les ressources visuelles, compile Next.js puis teste les réponses HTTP du serveur de production. Les commandes `npm run dev:sites` et `npm run build:sites` ciblent la variante ChatGPT Sites.
 
+La [recette des aventures](docs/RECETTE_AVENTURES.md) détaille les essais hors ligne, les deux appareils, les simulations des capteurs et les limites de validation.
+
 ## Architecture du jeu
 
 - `app/gameData.ts` et `app/chronicles.ts` définissent les mondes, les quêtes, les rencontres et leurs suites.
 - `app/stepMotion.ts`, `app/gameEngine.ts` et `app/saveGame.ts` gèrent la détection, la progression et la sauvegarde.
-- `app/GrandPasGameV2.tsx`, `app/Book.tsx` et `app/GameDialog.tsx` relient les quatre écrans et leurs dialogues.
+- `app/GrandPasGameV2.tsx`, `app/Book.tsx` et `app/GameDialog.tsx` relient les cinq écrans et leurs dialogues.
 - `app/worldVisualData.ts`, `app/Scenery.tsx` et `app/RefugeScene.tsx` composent les scènes. Les illustrations se trouvent dans `public/worlds/`, `public/assets/` et `public/portraits/`.
 - `app/Atmosphere.tsx` anime les effets propres aux mondes. `app/score.ts` et `app/soundscape.ts` génèrent la musique et les sons dans le navigateur.
 - `app/starCharts.ts` et `app/Constellations.tsx` définissent les tracés, les indices et les commandes des énigmes. `app/Postcard.tsx` dessine les cartes postales.
+- `app/expansion.ts`, `app/Journeys.tsx`, `app/Seasonscape.tsx` et `app/Films.tsx` portent les cycles, les brèches, les terrasses et les scènes de chapitre.
+- `app/rpg.ts` et `app/Adventure.tsx` gèrent les compagnons, les gardiens et les reliques.
+- `app/api/elyra/` et `app/onlineClient.ts` assurent le partage de progression. `native/` contient les projets mobiles et `app/health.ts` rapproche les totaux de pas.
 - `app/registerOffline.ts` et `public/sw.js` préparent le jeu hors connexion.

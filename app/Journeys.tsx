@@ -1,0 +1,497 @@
+import { useState, type CSSProperties } from "react";
+import {
+  Axe,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  Cloud,
+  Clapperboard,
+  Footprints,
+  Hammer,
+  Heart,
+  House,
+  Leaf,
+  LockKeyhole,
+  Palette,
+  PawPrint,
+  Play,
+  Shield,
+  Sparkles,
+  Swords,
+  Users,
+  Wind,
+  Wrench,
+  Undo2,
+  Flower2,
+  Compass,
+} from "lucide-react";
+import { artwork, fmt, Reward, Pixel } from "./Art";
+import { UNIVERSES } from "./gameData";
+import { completedWorlds, type GameSave } from "./gameEngine";
+import { activeCompanion, friends } from "./rpg";
+import { Seasonscape } from "./Seasonscape";
+import {
+  buildings,
+  decorate,
+  earnSeason,
+  harvest,
+  harvestValue,
+  host,
+  palettes,
+  place,
+  plotNames,
+  seasons,
+  seasonPrize,
+  thresholds,
+} from "./expansion";
+import { RefugeScene } from "./RefugeScene";
+import type { Overlay } from "./GameDialog";
+import { playCue } from "./soundscape";
+import styles from "./voyages.module.css";
+
+type Menu = { save: GameSave; open: (o: Overlay) => void };
+type Editor = Menu & { commit: (v: GameSave) => void; quiet: boolean };
+const names: Record<string, string> = { io: "I.O.", ael: "Aël" };
+function resident(id: string) {
+  return names[id] || id.charAt(0).toUpperCase() + id.slice(1);
+}
+const icons = [Leaf, Wind, Axe, Flower2, Sparkles, BookOpen];
+
+export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
+  const current = save.season.period % 4,
+    season = seasons[current],
+    won = save.season.awards.includes(save.season.period);
+  const companion = activeCompanion(save);
+  const cards = [
+    [
+      "friends",
+      "Compagnons",
+      companion ? friends[companion].name + " à vos côtés" : "Choisir un allié",
+      PawPrint,
+      0,
+    ],
+    ["boss", "Gardiens", save.rpg.victories.length + " / 7 vaincus", Swords, 3],
+    ["gear", "Arsenal", save.rpg.victories.length * 3 + " / 21 reliques", Shield, 1],
+    ["village", "Construction", save.village.owned.length + " / 6 bâtiments", Hammer, 5],
+    ["coop", "Expéditions", "Marcher entre amis", Users, 4],
+    ["cloud", "Sauvegarde cloud", "Retrouver sa partie", Cloud, 2],
+  ] as const;
+  return (
+    <section className={styles.page}>
+      <header>
+        <h1>
+          <Compass /> Aventures
+        </h1>
+        <span>
+          <Footprints /> {fmt(save.totalSteps)} pas
+        </span>
+      </header>
+      <button
+        className={styles.banner}
+        onClick={() => open({ kind: "season" })}
+        aria-label={"Saison · " + season.land}
+      >
+        <Seasonscape id={current} quiet={quiet} steps={save.season.steps} won={won} />
+        <span className={styles.veil} />
+        <span className="eyebrow">
+          <CalendarDays size={16} /> {season.name} · Fin{" "}
+          {season.ends === "fin février" ? "février" : "le " + season.ends}
+        </span>
+        <strong>{season.land}</strong>
+        <span className={styles.count}>
+          {won
+            ? "Trophée obtenu"
+            : save.season.steps === 1500
+              ? "Énigme disponible"
+              : fmt(save.season.steps) + " / 1 500 pas"}
+        </span>
+        <span className={styles.link}>
+          Explorer <ChevronRight size={17} />
+        </span>
+      </button>
+      <div className={styles.tiles}>
+        {cards.map(([kind, title, detail, Icon, idx]) => (
+          <button
+            key={kind}
+            aria-label={title}
+            onClick={() => open({ kind })}
+            style={
+              { "--art": artwork(UNIVERSES[idx].image), "--shade": UNIVERSES[idx].accent } as CSSProperties
+            }
+          >
+            <Icon />
+            <span>
+              <b>{title}</b>
+              <small>{detail}</small>
+            </span>
+            <ChevronRight size={17} />
+          </button>
+        ))}
+      </div>
+      <div className={styles.cinema}>
+        <h2>
+          <Clapperboard size={21} /> Cinématiques
+        </h2>
+        <div>
+          {UNIVERSES.map((w) => (
+            <button
+              key={w.id}
+              disabled={w.unlockAt > save.totalSteps}
+              style={{ backgroundImage: artwork(w.image) }}
+              onClick={() => open({ kind: "film", world: w })}
+              aria-label={"Revoir · " + w.name}
+            >
+              {w.unlockAt > save.totalSteps ? <LockKeyhole /> : <Play />}
+              <span>{w.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+export function SeasonPanel({ save, commit, open, quiet }: Editor) {
+  const { season: s } = save;
+  const active = s.period % 4;
+  const [id, select] = useState(active),
+    [path, change] = useState<number[]>([]);
+  const event = seasons[id],
+    won = s.awards.includes(s.period);
+  const preview = id !== active;
+  const [signal, inspect] = useState(s.steps >= thresholds[1] ? 1 : 0);
+  const ready = s.steps >= thresholds[2];
+  const lit = ready
+    ? path.reduce((mask, rune) => mask | (1 << rune), 0)
+    : s.steps >= thresholds[signal]
+      ? 1 << signal
+      : 0;
+  function draw(n: number) {
+    if (!ready) {
+      inspect(n);
+      playCue("star");
+      return;
+    }
+    const next = path.concat(n);
+    const updated = earnSeason(save, next);
+    change(next);
+    if (updated !== save) {
+      commit(decorate(updated, { effect: id }));
+      playCue("reward");
+    } else playCue("star");
+  }
+  return (
+    <div className={styles.panel}>
+      <div className="eyebrow">Brèches de saison</div>
+      <h2>{event.land}</h2>
+      <div className={styles.tabs}>
+        {seasons.map((item, n) => (
+          <button key={item.name} aria-pressed={id === n} onClick={() => select(n)}>
+            {item.name}
+            {n === active ? " ✦" : ""}
+          </button>
+        ))}
+      </div>
+      <div className={styles.sky}>
+        <Seasonscape
+          id={id}
+          quiet={quiet}
+          steps={preview ? undefined : s.steps}
+          lit={preview ? 0 : lit}
+          won={!preview && won}
+        />
+      </div>
+      {preview ? (
+        <>
+          <p>
+            Cette brèche s’ouvre en {["décembre", "mars", "juin", "septembre"][id]}. {event.story}
+          </p>
+          <button className="action-row" onClick={() => select(active)}>
+            Retour à la saison en cours <ChevronRight />
+          </button>
+        </>
+      ) : won ? (
+        <>
+          <p>{event.outro}</p>
+          <h3>
+            {event.gift} <Reward {...seasonPrize} />
+          </h3>
+          <button className="gold" onClick={() => open({ kind: "village" })}>
+            Voir au refuge
+          </button>
+        </>
+      ) : (
+        <>
+          <div className={styles.prize}>
+            <span>{fmt(s.steps)} / 1 500 pas</span>
+            <Reward {...seasonPrize} />
+          </div>
+          <p>{event.story}</p>
+          <div className={styles.runes}>
+            {event.runes.map((rune, n) => (
+              <button
+                key={rune}
+                disabled={s.steps < thresholds[n] || path.includes(n)}
+                data-on={!!(lit & (1 << n))}
+                onClick={() => draw(n)}
+              >
+                <b>
+                  {path.includes(n) ? (
+                    path.indexOf(n) + 1
+                  ) : s.steps < thresholds[n] ? (
+                    <LockKeyhole size={17} />
+                  ) : (
+                    <Sparkles size={18} />
+                  )}
+                </b>
+                {rune}
+                <small>{fmt(thresholds[n])} pas</small>
+              </button>
+            ))}
+          </div>
+          {!ready ? (
+            <p role="status">
+              {s.steps >= thresholds[0]
+                ? event.signals[signal]
+                : "Faites avancer la barque depuis Voyage. Les pas détectés et simulés dans tous les mondes ouvrent les trois sceaux."}
+              {s.steps >= thresholds[0] && (
+                <small style={{ display: "block", marginTop: 8 }}>
+                  Touchez un sceau pour lire son récit. Énigme à 1 500 pas.
+                </small>
+              )}
+            </p>
+          ) : (
+            <>
+              <p role="status">
+                {path.length === 3
+                  ? "Les lumières vacillent. Reprenez la séquence. "
+                  : "Touchez les sceaux dans l’ordre. "}
+                {event.clue}
+              </p>
+              <button className="action-row" disabled={!path.length} onClick={() => change([])}>
+                <Undo2 size={17} />
+                Effacer le tracé
+              </button>
+            </>
+          )}
+          <small>Décor exclusif du refuge · {event.gift}</small>
+        </>
+      )}
+    </div>
+  );
+}
+export function Builder({ save, commit, quiet }: Editor) {
+  const [slot, pick] = useState(0),
+    [mode, view] = useState(0);
+  const v = save.village,
+    lot = v.plots[slot],
+    guest = v.residents[slot],
+    yieldToday = harvestValue(save);
+  const [message, setMessage] = useState("");
+  function apply(s: GameSave, msg: string) {
+    if (s !== save) {
+      commit(s);
+      playCue("reward");
+      setMessage(msg);
+    }
+  }
+  return (
+    <div className={styles.panel}>
+      <div className="eyebrow">Atelier du refuge</div>
+      <h2>Les trois terrasses</h2>
+      <div className={styles.sky}>
+        <RefugeScene
+          village={v}
+          level={save.refuge.refugeLevel}
+          observatory={save.refuge.observatoryLevel}
+          completed={completedWorlds(save).map((w) => w.id)}
+          reducedMotion={quiet}
+        />
+      </div>
+      <div className={styles.tabs}>
+        {plotNames.map((name, i) => (
+          <button
+            key={name}
+            onClick={() => {
+              pick(i);
+              setMessage("");
+            }}
+            aria-pressed={slot === i}
+          >
+            {i + 1} · {name}
+          </button>
+        ))}
+      </div>
+      <div className={styles.prize}>
+        <b>
+          {lot === null ? "Terrain libre" : buildings[lot].name}
+          {guest ? " · " + resident(guest) : ""}
+        </b>
+        <span>
+          <Pixel name="leaf" size={18} />
+          {fmt(save.leaves)}
+        </span>
+      </div>
+      <div className={styles.tabs}>
+        {["Bâtir", "Habitants", "Décorer"].map((item, i) => {
+          const Icon = [Wrench, House, Palette][i];
+          return (
+            <button
+              aria-pressed={mode === i}
+              key={item}
+              onClick={() => {
+                view(i);
+                setMessage("");
+              }}
+            >
+              <Icon size={16} />
+              {item}
+            </button>
+          );
+        })}
+      </div>
+      {message && (
+        <div className={styles.message} role="status">
+          {message}
+        </div>
+      )}
+      {mode === 0 ? (
+        <>
+          <div className={styles.catalog}>
+            {buildings.map(({ name, cost, leaves, sparks }, i) => {
+              const Icon = icons[i],
+                owned = v.owned.includes(i),
+                placed = v.plots.indexOf(i);
+              return (
+                <button
+                  key={name}
+                  disabled={lot === i || (!owned && save.leaves < cost)}
+                  aria-pressed={lot === i}
+                  onClick={() => apply(place(save, slot, i), name + " · " + plotNames[slot])}
+                >
+                  <Icon />
+                  <span>
+                    <b>{name}</b>
+                    <small>
+                      {lot === i
+                        ? "Sur place"
+                        : placed !== -1
+                          ? "Déplacer du site " + (placed + 1)
+                          : owned
+                            ? "Installer"
+                            : cost + " feuilles"}
+                    </small>
+                  </span>
+                  <small>
+                    +{leaves || sparks}
+                    <Pixel name={leaves ? "leaf" : "crystal"} size={14} />
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+          <small>
+            Revenu par jour avec un habitant. Changer de bâtiment le garde en réserve. Déplacement et
+            réinstallation gratuits.
+          </small>
+          {lot !== null && (
+            <button
+              className="action-row"
+              onClick={() => apply(place(save, slot, null), "Bâtiment rangé. L’habitant peut être réinvité.")}
+            >
+              Mettre en réserve <ChevronRight />
+            </button>
+          )}
+        </>
+      ) : mode === 1 ? (
+        <>
+          {lot === null ? (
+            <p>Installez un bâtiment sur cette terrasse pour accueillir un habitant.</p>
+          ) : !save.resolvedEncounters.length ? (
+            <p>Répondez à une première rencontre pour inviter un habitant.</p>
+          ) : (
+            <>
+              <div className={styles.catalog}>
+                {save.resolvedEncounters.map((id) => (
+                  <button
+                    key={id}
+                    aria-pressed={guest === id}
+                    onClick={() =>
+                      apply(
+                        host(save, slot, id === guest ? null : id),
+                        guest === id ? "Invitation retirée." : resident(id) + " a rejoint la terrasse.",
+                      )
+                    }
+                  >
+                    <span
+                      className={styles.mini}
+                      style={{ backgroundImage: artwork("/portraits/" + id + ".svg") }}
+                    />
+                    <span>
+                      {resident(id)}
+                      <small>
+                        {guest === id ? "Retirer" : v.residents.includes(id) ? "Déplacer" : "Inviter"}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {guest && (
+                <p>
+                  <Heart size={16} /> {resident(guest)} · « {buildings[lot].description} »
+                </p>
+              )}
+            </>
+          )}
+          <button
+            className="gold"
+            disabled={!v.residents.some(Boolean) || v.collected >= save.dateKey}
+            onClick={() => apply(harvest(save), "Récolte déposée dans votre bourse.")}
+          >
+            {v.collected >= save.dateKey ? "Récolté aujourd’hui" : "Tout récolter"}
+            {v.residents.some(Boolean) && <Reward {...yieldToday} />}
+          </button>
+          <small>Une seule récolte par jour pour toutes les terrasses habitées.</small>
+        </>
+      ) : (
+        <>
+          <h3>Boiseries</h3>
+          <div className={styles.tabs}>
+            {palettes.map((label, i) => (
+              <button
+                key={label}
+                onClick={() => apply(decorate(save, { color: i }), label)}
+                aria-pressed={v.color === i}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <h3>Décors de saison</h3>
+          <button
+            className="action-row"
+            onClick={() => apply(decorate(save, { effect: null }), "Décor retiré.")}
+          >
+            Sans décor
+          </button>
+          {seasons.map(({ gift, name }, i) => (
+            <button
+              className="action-row"
+              key={gift}
+              disabled={!save.season.awards.some((p) => p % 4 === i)}
+              onClick={() => apply(decorate(save, { effect: i }), gift)}
+            >
+              {name} · {gift}{" "}
+              {v.effect === i ? (
+                <Sparkles />
+              ) : save.season.awards.some((p) => p % 4 === i) ? (
+                <ChevronRight />
+              ) : (
+                <LockKeyhole />
+              )}
+            </button>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

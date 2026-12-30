@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   BookOpen,
+  Castle,
   Camera,
   Sun,
   Orbit,
@@ -54,7 +55,10 @@ import { readGame, storeGame } from "./saveGame";
 import { setAmbience, playCue, setMix, type SoundMix } from "./soundscape";
 import { registerOffline } from "./registerOffline";
 import { Crest, Pixel, fmt } from "./Art";
-import { lumeStory } from "./chronicles";
+import { Journeys } from "./Journeys";
+import { skyAt, phases, type LightMode } from "./expansion";
+import { disconnectHealth, useHealth } from "./HealthPanel";
+import { pauseOnline, recordExpedition, useOnline } from "./onlineClient";
 import { Scenery } from "./Scenery";
 import { Journal, Meter, Refuge, Worlds } from "./Book";
 import { GameDialog, type Overlay } from "./GameDialog";
@@ -62,6 +66,7 @@ import { GameDialog, type Overlay } from "./GameDialog";
 const tabs = [
   { id: "voyage", label: "Voyage", Icon: Compass },
   { id: "mondes", label: "Mondes", Icon: Atlas },
+  { id: "adventure", label: "Aventures", Icon: Castle },
   { id: "journal", label: "Journal", Icon: BookOpen },
   { id: "refuge", label: "Refuge", Icon: House },
 ] as const;
@@ -79,7 +84,10 @@ export function GrandPasGameV2() {
   const [playing, play] = useState(false);
   const [fast, setFast] = useState(false);
   const [sound, setSound] = useState(false);
-  const [twilight, setTwilight] = useState(false);
+  const [lightMode, setLightMode] = useState<LightMode>("auto");
+  const [hour, setHour] = useState(12);
+  const phase = lightMode === "auto" ? skyAt(hour) : lightMode;
+  const twilight = phase === "dusk" || phase === "night";
   const [mix, updateMix] = useState<SoundMix>({ music: 0.45, ambience: 0.55, effects: 0.65 });
   const [quiet, setQuiet] = useState(false);
   const [immersive, expand] = useState(false);
@@ -110,7 +118,15 @@ export function GrandPasGameV2() {
     }
   }
 
+  useOnline(save, loaded);
+  const healthNotice = useHealth(save, loaded, (value) => {
+    const delta = value.motionStepsTotal - current.current.motionStepsTotal;
+    commit(value);
+    if (delta > 0) recordExpedition(delta, 0);
+  });
+
   const checkDate = useEffectEvent(() => {
+    setHour(new Date().getHours());
     if (loaded) commit(refreshDay(current.current));
   });
 
@@ -121,8 +137,11 @@ export function GrandPasGameV2() {
       if (!live) return;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       setQuiet(reduced);
+      setHour(new Date().getHours());
       try {
-        setTwilight(localStorage.getItem("elyra-twilight") === "true");
+        const sky = localStorage.getItem("elyra-sky");
+        if (sky && Object.hasOwn(phases, sky)) setLightMode(sky as LightMode);
+        else if (!sky && localStorage.getItem("elyra-twilight") === "true") setLightMode("dusk");
         const levels = JSON.parse(localStorage.getItem("elyra-mix") ?? "null");
         if (
           levels &&
@@ -214,14 +233,16 @@ export function GrandPasGameV2() {
   function showEnding() {
     open({ kind: "ending" });
   }
-  function toggleTwilight() {
-    setTwilight(!twilight);
+  function changeLight(mode: LightMode) {
+    setLightMode(mode);
+    setHour(new Date().getHours());
     playCue("star");
     try {
-      localStorage.setItem("elyra-twilight", String(!twilight));
+      localStorage.setItem("elyra-sky", mode);
     } catch {
       /* Session only. */
     }
+    close();
   }
   function changeMix(value: SoundMix) {
     setMix(value);
@@ -250,6 +271,10 @@ export function GrandPasGameV2() {
     const prev = refreshDay(current.current);
     const after = addStepsToSave(prev, result.acceptedDelta, source);
     commit(after);
+    recordExpedition(
+      after.motionStepsTotal - prev.motionStepsTotal,
+      after.demoStepsTotal - prev.demoStepsTotal,
+    );
     setSequence(result.state.movementSequence);
     const arrived =
       prev.worldProgress[world.id].steps < world.routeGoal &&
@@ -357,7 +382,11 @@ export function GrandPasGameV2() {
       if (sound) setAmbience(id);
     }
     navigate("voyage");
-    if (world.id !== id) notify(UNIVERSE_BY_ID[id].chapter);
+    if (!current.current.movies.includes(id) && !quiet) {
+      play(false);
+      commit({ ...current.current, movies: [...current.current.movies, id] });
+      open({ kind: "film", world: UNIVERSE_BY_ID[id] });
+    } else if (world.id !== id) notify(UNIVERSE_BY_ID[id].chapter);
   }
   function claim() {
     const now = refreshDay(current.current);
@@ -386,7 +415,9 @@ export function GrandPasGameV2() {
         : "Observatoire amélioré · +1 étincelle par quête",
     );
   }
-  function replaceSave(value: GameSave) {
+  function replaceSave(value: GameSave, fromCloud = false) {
+    if (!fromCloud) pauseOnline();
+    disconnectHealth();
     exitMode();
     navigate("voyage");
     setSequence(0);
@@ -430,6 +461,9 @@ export function GrandPasGameV2() {
               <Icon />
               {label}
               {((id === "journal" && (save.pendingEncounters.length > 0 || questReady)) ||
+                (id === "adventure" &&
+                  save.season.steps === 1500 &&
+                  !save.season.awards.includes(save.season.period)) ||
                 (id === "refuge" && allDone && !save.ending)) && (
                 <i className="notice" aria-label="Nouveauté" />
               )}
@@ -479,7 +513,8 @@ export function GrandPasGameV2() {
               aura={save.aura}
               twilight={twilight}
               paused={!!overlay}
-              companion={lumeStory(save.journal)?.companion ?? false}
+              save={save}
+              phase={phase}
             />
             {manual && (
               <button
@@ -534,9 +569,9 @@ export function GrandPasGameV2() {
             <div className="horizon">
               <button
                 className="climate"
-                onClick={toggleTwilight}
-                aria-label={twilight ? "Revenir au jour" : "Passer au crépuscule"}
-                aria-pressed={twilight}
+                onClick={() => open({ kind: "sky" })}
+                aria-label="Éclairage et heure"
+                title="Éclairage et heure"
               >
                 {twilight ? (
                   <Moon />
@@ -549,7 +584,7 @@ export function GrandPasGameV2() {
                 ) : (
                   <CloudSun />
                 )}
-                {twilight ? "Crépuscule" : world.weather}
+                {phase === "day" ? world.weather : phases[phase]}
                 <i />
                 {world.temperature}
                 <span>{twilight ? <Sun /> : <Moon />}</span>
@@ -723,6 +758,16 @@ export function GrandPasGameV2() {
           </section>
         </div>
       )}
+      {tab === "adventure" && (
+        <Journeys
+          quiet={quiet || !!overlay}
+          save={save}
+          open={(o) => {
+            play(false);
+            open(o);
+          }}
+        />
+      )}
       {tab === "mondes" && <Worlds save={save} choose={choose} />}
       {tab === "journal" && (
         <Journal save={save} claim={claim} openEncounter={meet} showRoute={showRoute} ending={showEnding} />
@@ -730,6 +775,10 @@ export function GrandPasGameV2() {
       {tab === "refuge" && (
         <Refuge
           openStars={openStars}
+          openBuilder={() => {
+            play(false);
+            open({ kind: "village" });
+          }}
           save={save}
           quiet={quiet}
           improve={improve}
@@ -743,7 +792,10 @@ export function GrandPasGameV2() {
           {...{
             overlay,
             save,
-            open,
+            open: (page: Overlay) => {
+              if (["boss", "cloud", "health"].includes(page.kind)) play(false);
+              open(page);
+            },
             close,
             choose,
             claim,
@@ -755,6 +807,9 @@ export function GrandPasGameV2() {
             quiet,
             toggleSound,
             twilight,
+            lightMode,
+            changeLight,
+            commit,
             mix,
             changeMix,
           }}
@@ -786,6 +841,11 @@ export function GrandPasGameV2() {
             playCue("finish");
           }}
         />
+      )}
+      {healthNotice && !toast && !overlay && (
+        <div className="toast" role="status">
+          {healthNotice}
+        </div>
       )}
       {toast && !overlay && (
         <div className="toast" role="status">

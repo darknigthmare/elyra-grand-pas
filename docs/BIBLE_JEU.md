@@ -10,8 +10,44 @@ Les douze sections qui suivent conservent la bible 1.0 comme référence histori
 - Le Nid des Brèches commence au niveau 1 et atteint le niveau 7. Chaque amélioration coûte 40 feuilles multipliées par le niveau actuel et ajoute 3 feuilles par quête. L’Observatoire passe du niveau 0 au niveau 3. Ses améliorations coûtent successivement 12, 24 et 36 étincelles et ajoutent chacune 1 étincelle par quête.
 - Chaque monde ouvert donne accès à une constellation facultative. Depuis l’étoile de départ, le joueur relie toutes les étoiles en utilisant chaque trait une seule fois. Toute solution valide est acceptée. Une première réussite offre 12 feuilles, 2 étincelles et une aura cosmétique. Rejouer ne modifie ni les gains ni les pas.
 - Le niveau du voyageur commence à 1. Les 21 repères après les départs, les 14 rencontres résolues, les 7 traces et les 7 constellations permettent d’atteindre le niveau 50. Seules les traces sont nécessaires pour choisir une fin.
-- L’atlas permet de prévisualiser les sept univers. La météo alterne entre le jour et le crépuscule au toucher. La vue immersive, les effets animés, la musique et les ambiances propres à chaque univers complètent le voyage. Le joueur peut réduire les animations, régler les trois volumes et créer une carte postale PNG sur son appareil.
+- L’atlas permet de prévisualiser les sept univers. La lumière suit l’heure locale, avec l’aube de 5 h à 8 h, le jour jusqu’à 18 h, le crépuscule jusqu’à 21 h puis la nuit. Le voyageur peut figer la lumière de son choix. La vue immersive, les effets animés, la musique et les ambiances propres à chaque univers complètent le voyage. Le joueur peut réduire les animations, régler les trois volumes et créer une carte postale PNG sur son appareil.
 - Le mode découverte simule la marche jusqu’au prochain événement. En pause, chaque toucher du décor ou pression sur la flèche droite simule au maximum dix pas, sans dépasser la prochaine étape. Le capteur web reste limité au premier plan.
+
+### Les aventures facultatives
+
+L’onglet **Aventures** ouvre des défis indépendants des sept traces. Les pas de découverte et de marche comptent dans la campagne. Seule une expédition réservée à la marche écarte les pas simulés de son propre objectif. Les combats, énigmes et choix de dialogue se jouent à l’arrêt.
+
+- Les [quatre compagnons et sept gardiens](GARDIENS.md) offrent des styles de jeu différents. Les liens évoluent après 600 et 2 400 pas partagés. Chaque pas charge la réserve d’élan, limitée à 3 600. Chaque duel coûte 300 points. Les sept premières victoires distinctes donnent une collection de 21 reliques, à équiper dans l’arsenal.
+- Les sept cinématiques présentent chacune un lieu et deux personnages. Chaque plan reste environ 5,25 secondes à l’écran en lecture automatique. Dans Hélios-9, le choix de suivre le signal de Nyx modifie le plan de Sagan. La galerie suit l’ouverture des mondes. Le joueur peut suspendre, avancer, passer ou revoir un chapitre.
+- Les [expéditions et sauvegardes partagées entre appareils](EN_LIGNE.md) nécessitent un serveur et un choix explicite. Le code de groupe et la clé privée sont distincts. Les [applications mobiles](MOBILE.md) embarquent la campagne locale et rattrapent au plus sept journées de marche avec autorisation. Les jours précédents font avancer la route sans alimenter la quête du jour.
+
+### Les brèches
+
+La barque avance avec les pas de tous les mondes pendant la saison. À 150 et à 600 pas, le joueur peut toucher les deux premiers sceaux pour découvrir les récits du voyage. À 1 500 pas, le troisième sceau s’ouvre et un indice révèle dans quel ordre les toucher. Une erreur permet de recommencer gratuitement. La première réussite de chaque période rapporte 35 feuilles et 5 étincelles, puis active un décor permanent du refuge.
+
+| Période locale | Lieu | Décor |
+| --- | --- | --- |
+| Décembre à février | Le Fjord de verre | Aurore boréale |
+| Mars à mai | Le Verger suspendu | Pluie de pétales |
+| Juin à août | Les Îles du zénith | Lucioles d’ambre |
+| Septembre à novembre | Le Bois des braises | Feuilles de cuivre |
+
+Le passage de décembre à janvier conserve l’avancée. À la rotation, les sceaux se referment et les décors acquis restent disponibles. Les pas d’une ancienne saison importés en retard restent dans la progression générale.
+
+### Les terrasses du refuge
+
+Les trois terrasses accueillent chacune un bâtiment et un personnage du journal. Un bâtiment acheté peut revenir de la réserve gratuitement. Un habitant ne peut occuper qu’un lieu à la fois. La récolte manuelle additionne les revenus des terrasses habitées, une fois par date locale. Déplacer ou ranger un bâtiment ne restitue aucune récolte. Les quatre teintes de boiserie sont gratuites.
+
+| Bâtiment | Prix en feuilles | Récolte |
+| --- | ---: | --- |
+| Potager | 6 | 3 feuilles |
+| Moulin | 14 | 5 feuilles |
+| Forge | 25 | 1 étincelle |
+| Serre | 36 | 7 feuilles |
+| Phare | 48 | 4 feuilles et 1 étincelle |
+| Bibliothèque | 64 | 2 étincelles |
+
+La partie initiale permet d’acheter le potager avant de rencontrer Lume. La première invitation est possible au terme de sa rencontre, à 2 000 pas. Le joueur peut donc récolter avant d’obtenir sa première trace à 2 400 pas.
 
 Les [chroniques](../app/chronicles.ts), le [moteur](../app/gameEngine.ts) et la [gestion des sauvegardes](../app/saveGame.ts) détaillent ces règles.
 

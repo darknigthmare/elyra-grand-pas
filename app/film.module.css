@@ -1,0 +1,178 @@
+.hours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.hours button {
+  flex-direction: column;
+  background: #142039;
+  border-radius: 12px;
+  overflow: hidden;
+  padding-bottom: 8px;
+  border: 1px solid #fff3;
+}
+.hours button[aria-pressed="true"] {
+  border-color: #ffc870;
+  color: #ffd664;
+}
+.hours span {
+  height: 74px;
+  width: 100%;
+  background: center/cover;
+}
+.hours [data-phase="dawn"] {
+  filter: sepia(0.7) hue-rotate(317deg) saturate(1.7);
+}
+.hours [data-phase="dusk"] {
+  filter: brightness(0.7) hue-rotate(312deg);
+}
+.hours [data-phase="night"] {
+  filter: brightness(0.4) hue-rotate(165deg);
+}
+.film {
+  position: relative;
+  isolation: isolate;
+  height: min(81dvh, 670px);
+  min-height: 290px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.shot,
+.back,
+.film::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.shot {
+  z-index: -2;
+  animation: open 0.6s ease-out;
+}
+.back {
+  background: center/cover;
+  animation: pan 7s ease-out both;
+}
+.shot[data-shot="1"] .back {
+  filter: brightness(0.7) saturate(0.8);
+  animation: reverseShot 8s ease-out both;
+}
+.shot[data-shot="2"] .back {
+  animation: wide 6s ease-out both;
+}
+.film[data-paused="true"] .back {
+  animation-play-state: paused;
+}
+.film[data-paused="true"] :is(.shot, .actor, .lines p) {
+  animation: none;
+}
+.film::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(#050f1fda, transparent 32%, transparent 50%, #081428 87%);
+}
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pan {
+  from {
+    transform: scale(1.16) translateX(5%);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+@keyframes reverseShot {
+  from {
+    transform: scale(1.42) translateX(-8%);
+  }
+  to {
+    transform: scale(1.16);
+  }
+}
+@keyframes wide {
+  from {
+    transform: scale(1.32);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.actor {
+  position: absolute;
+  inset: 26% 0 34%;
+  background: center/contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 28px #ffb149a4);
+  animation: appear 1.15s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0.2;
+    transform: translateY(17%);
+  }
+}
+.chapter {
+  padding: clamp(16px, 4vw, 36px);
+  padding-right: 65px;
+  text-shadow: 0 2px 6px #000b;
+}
+.chapter strong {
+  font: 600 clamp(22px, 4vw, 48px) / 1.3 var(--serif);
+}
+.lines {
+  padding: 0 7% 14px;
+}
+.lines p {
+  font: 600 clamp(16px, 2.4vw, 25px) / 1.48 var(--serif);
+  text-shadow:
+    0 2px 4px #000,
+    0 1px 18px black;
+  color: #fff4db;
+  text-align: center;
+  text-wrap: balance;
+  animation: open 0.55s;
+}
+.lines footer,
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress i {
+  height: 3px;
+  flex: 1;
+  background: #ffffff30;
+}
+.progress [data-lit="true"] {
+  background: #ffd287;
+}
+.lines button {
+  color: #ffda8b;
+  font-size: 15px;
+  min-width: 42px;
+}
+.lines button:last-child {
+  margin-left: auto;
+}
+@media (max-height: 500px) {
+  .film {
+    height: calc(100dvh - 52px);
+  }
+  .lines {
+    padding-bottom: 0;
+  }
+  .lines p {
+    font-size: 15px;
+    margin: 6px 0;
+  }
+  .chapter {
+    padding-block: 10px;
+  }
+  .chapter strong {
+    font-size: 22px;
+  }
+}

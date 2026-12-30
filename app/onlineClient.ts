@@ -1,0 +1,248 @@
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { normalizeSave, STORAGE_KEY_V2, type GameSave } from "./gameEngine";
+import { parseGame } from "./saveGame";
+import type { CloudSnapshot, TeamView } from "./onlineModel";
+import { embeddedArt } from "./Art";
+
+const cloudKey = "elyra-cloud-v1",
+  teamKey = "elyra-team-v1";
+const event = "elyra-online";
+type Link = { key: string; revision: number; updated: number; paused: boolean; baseline: string };
+type Seat = { invite: string; member: string; motion: number; demo: number; team: TeamView; updated: number };
+export type Backup = CloudSnapshot & { key: string };
+
+function subscribe(callback: () => void) {
+  window.addEventListener(event, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(event, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+function read(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function record<T>(text: string | null): T | null {
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+function useEntry<T>(key: string) {
+  return record<T>(
+    useSyncExternalStore(
+      subscribe,
+      () => read(key),
+      () => null,
+    ),
+  );
+}
+export function useLink() {
+  return useEntry<Link>(cloudKey);
+}
+export function useSeat() {
+  return useEntry<Seat>(teamKey);
+}
+function write(key: string, data: Link | Seat | null) {
+  try {
+    if (data === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(data));
+    window.dispatchEvent(new Event(event));
+  } catch {
+    throw Error("Stockage local indisponible. Autorisez-le pour utiliser ce service.");
+  }
+}
+export function available() {
+  return !embeddedArt.size && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
+}
+function checkStorage() {
+  try {
+    localStorage.setItem("elyra-online-probe", "1");
+    localStorage.removeItem("elyra-online-probe");
+  } catch {
+    throw Error("Stockage local indisponible. Autorisez-le pour conserver vos accès.");
+  }
+}
+function getSeat() {
+  return record<Seat>(read(teamKey));
+}
+function getLink() {
+  return record<Link>(read(cloudKey));
+}
+export function forgetCloud() {
+  write(cloudKey, null);
+}
+export function forgetTeam() {
+  write(teamKey, null);
+}
+
+class RemoteError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(args: object): Promise<T> {
+  if (!available()) throw Error("Ouvrez l’application web pour jouer en ligne.");
+  if (!navigator.onLine) throw Error("Hors ligne. Réessayez une fois connecté.");
+  try {
+    const response = await fetch("/api/elyra", {
+      method: "POST",
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(12000),
+      keepalive: true,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new RemoteError(response.status, data.error || "Requête refusée.");
+    return data;
+  } catch (error) {
+    if (error instanceof RemoteError) throw error;
+    throw Error("Serveur inaccessible. Votre partie reste sur cet appareil.");
+  }
+}
+
+function normalized(save: GameSave) {
+  return JSON.stringify(normalizeSave(save, save.dateKey));
+}
+
+export function linkCloud(data: Backup) {
+  write(cloudKey, {
+    key: data.key,
+    revision: data.revision,
+    updated: data.updated,
+    baseline: normalized(data.save),
+    paused: false,
+  });
+}
+export async function inspectCloud(key: string): Promise<Backup> {
+  checkStorage();
+  const data = await request<CloudSnapshot>({ action: "read", key });
+  const save = parseGame(JSON.stringify(data.save));
+  return { ...data, save, key };
+}
+export function pauseOnline() {
+  const link = getLink();
+  if (link)
+    try {
+      write(cloudKey, { ...link, paused: true, baseline: "" });
+    } catch {
+      /* Local recovery stays available. */
+    }
+}
+export async function storeCloud(save: GameSave, revision?: number) {
+  checkStorage();
+  const before = read(cloudKey);
+  const link = record<Link>(before);
+  try {
+    const backup = await request<Backup>(
+      link
+        ? { action: "push", key: link.key, revision: revision ?? link.revision, save }
+        : { action: "create", save },
+    );
+    if (read(cloudKey) === before) linkCloud(backup);
+  } catch (error) {
+    if (error instanceof RemoteError && [404, 409].includes(error.status) && read(cloudKey) === before)
+      pauseOnline();
+    throw error;
+  }
+}
+export async function deleteCloud() {
+  const link = getLink();
+  if (!link) return;
+  await request({ action: "delete", key: link.key, revision: link.revision });
+  if (getLink()?.key === link.key) forgetCloud();
+}
+
+// This counter only receives newly accepted deltas. Cloud, reset and import never call it.
+export function recordExpedition(motion: number, demo: number) {
+  const seat = getSeat();
+  if (!seat || (!motion && (!demo || !seat.team.discovery))) return;
+  try {
+    write(teamKey, {
+      ...seat,
+      motion: Math.min(seat.team.goal, seat.motion + motion),
+      demo: seat.team.discovery ? Math.min(seat.team.goal, seat.demo + demo) : 0,
+    });
+  } catch {
+    /* Never interrupt a walk when the storage quota runs out. */
+  }
+}
+export async function enterTeam(name: string, invite: string, goal: number, discovery: boolean) {
+  checkStorage();
+  const member = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  )
+    .join("")
+    .toUpperCase();
+  const team = await request<TeamView & { invite: string }>({
+    action: invite ? "join" : "found",
+    invite,
+    name,
+    member,
+    goal,
+    discovery,
+  });
+  write(teamKey, { invite: team.invite, member, motion: 0, demo: 0, team, updated: Date.now() });
+}
+
+export async function syncTeam() {
+  const seat = getSeat();
+  if (!seat) return;
+  const { member, invite, motion, demo } = seat;
+  const team = await request<TeamView>({ action: "sync", member, invite, motion, demo });
+  const current = getSeat();
+  if (current?.member === seat.member) write(teamKey, { ...current, team, updated: Date.now() });
+}
+export async function leaveTeam() {
+  const seat = getSeat();
+  if (!seat) return;
+  await request({ action: "leave", member: seat.member, invite: seat.invite });
+  if (getSeat()?.member === seat.member) forgetTeam();
+}
+
+export function useOnline(save: GameSave, loaded: boolean) {
+  const sync = useEffectEvent(() => {
+    if (!loaded || !navigator.onLine || !available()) return;
+    const link = getLink();
+    if (link && !link.paused) {
+      const local = record<GameSave>(read(STORAGE_KEY_V2));
+      // Another tab can have taken over this browser's save.
+      if (local && normalized(local) === normalized(save) && link.baseline !== normalized(save))
+        void storeCloud(save).catch(() => {
+          /* Keep the local copy. Conflicts pause all sends. */
+        });
+    }
+    const seat = getSeat();
+    if (seat) {
+      const mine = seat.team.members.find((m) => m.mine);
+      if (mine && (mine.motion < seat.motion || mine.demo < seat.demo)) void syncTeam().catch(() => {});
+    }
+  });
+  useEffect(() => {
+    if (!loaded || !available()) return;
+    const onVisibility = () => sync();
+    const timer = setInterval(() => {
+      if (!document.hidden) sync();
+    }, 20000);
+    window.addEventListener("online", onVisibility);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", onVisibility);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [loaded]);
+}

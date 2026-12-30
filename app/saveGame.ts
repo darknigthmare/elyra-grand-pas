@@ -1,3 +1,4 @@
+import { healthDate as validDate } from "./health";
 import { UNIVERSES } from "./gameData";
 import {
   STORAGE_KEY_V1,
@@ -22,12 +23,21 @@ function counter(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function validDate(value: unknown): value is string {
+// Compare normalized data without depending on JSON object property order.
+function unchanged(input: unknown, normalized: unknown): boolean {
+  if (input === normalized) return true;
+  if (Array.isArray(normalized)) {
+    return (
+      Array.isArray(input) &&
+      input.length === normalized.length &&
+      normalized.every((item, i) => unchanged(input[i], item))
+    );
+  }
   return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
+    record(input) &&
+    record(normalized) &&
+    Object.keys(input).length === Object.keys(normalized).length &&
+    Object.entries(normalized).every(([key, item]) => unchanged(input[key], item))
   );
 }
 
@@ -62,6 +72,14 @@ export function parseGame(text: string, legacyRefuge?: unknown): GameSave {
     check(raw[key] === save[key]);
   }
   check(save.stepsToday <= save.totalSteps);
+  // Older saves omit these sections. When present, never silently drop a
+  // completed duel, an owned building or an imported step watermark.
+  for (const key of ["health", "village", "season", "rpg"] as const) {
+    if (raw[key] !== undefined) check(unchanged(raw[key], save[key]));
+  }
+  if (raw.movies !== undefined) {
+    check(Array.isArray(raw.movies) && raw.movies.length === save.movies.length);
+  }
   for (const key of [
     "demoStepsToday",
     "demoStepsTotal",

@@ -1,0 +1,14 @@
+generated/
+.DS_Store
+ios/Elyra.xcodeproj/
+ios/Elyra/Assets.xcassets/AppIcon.appiconset/Icon-1024.png
+android/app/src/main/res/drawable-nodpi/elyra_icon.png
+**/build/
+**/.gradle/
+**/.kotlin/
+**/.idea/
+android/local.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
