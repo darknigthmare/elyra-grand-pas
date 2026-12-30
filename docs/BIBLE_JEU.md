@@ -1,5 +1,20 @@
 # ÉLYRA — Chroniques du Grand Pas
 
+## Édition jouable actuelle
+
+Les douze sections qui suivent conservent la bible 1.0 comme référence historique. Pour jouer ou développer cette édition, voir le [guide du jeu](../README.md). Les règles suivantes actualisent les sections 4, 7 à 10.
+
+- Une nouvelle partie commence à zéro pas. La sauvegarde V2 reprend les anciennes parties et les améliorations du refuge. Les valeurs initiales des anciennes versions restent dans l’historique, séparées des pas détectés et simulés.
+- Chaque personnage a son portrait et deux réponses dont les conséquences narratives diffèrent. La première réponse à Lume détermine si elle voyage à vos côtés ou vous retrouve en barque à la Porte de l’Aube. La récompense de chaque rencontre reste fixe. Le journal permet de reprendre une rencontre en attente et de relire les souvenirs par monde.
+- Une route terminée et ses deux rencontres résolues livrent ensemble une trace, 80 feuilles et 8 étincelles, une seule fois. Avec les sept traces, le joueur ouvre la Porte de l’Aube et choisit l’une des deux fins. L’exploration reste possible ensuite.
+- Le Nid des Brèches commence au niveau 1 et atteint le niveau 7. Chaque amélioration coûte 40 feuilles multipliées par le niveau actuel et ajoute 3 feuilles par quête. L’Observatoire passe du niveau 0 au niveau 3. Ses améliorations coûtent successivement 12, 24 et 36 étincelles et ajoutent chacune 1 étincelle par quête.
+- Chaque monde ouvert donne accès à une constellation facultative. Depuis l’étoile de départ, le joueur relie toutes les étoiles en utilisant chaque trait une seule fois. Toute solution valide est acceptée. Une première réussite offre 12 feuilles, 2 étincelles et une aura cosmétique. Rejouer ne modifie ni les gains ni les pas.
+- Le niveau du voyageur commence à 1. Les 21 repères après les départs, les 14 rencontres résolues, les 7 traces et les 7 constellations permettent d’atteindre le niveau 50. Seules les traces sont nécessaires pour choisir une fin.
+- L’atlas permet de prévisualiser les sept univers. La météo alterne entre le jour et le crépuscule au toucher. La vue immersive, les effets animés, la musique et les ambiances propres à chaque univers complètent le voyage. Le joueur peut réduire les animations, régler les trois volumes et créer une carte postale PNG sur son appareil.
+- Le mode découverte simule la marche jusqu’au prochain événement. En pause, chaque toucher du décor ou pression sur la flèche droite simule au maximum dix pas, sans dépasser la prochaine étape. Le capteur web reste limité au premier plan.
+
+Les [chroniques](../app/chronicles.ts), le [moteur](../app/gameEngine.ts) et la [gestion des sauvegardes](../app/saveGame.ts) détaillent ces règles.
+
 ## Bible du jeu · version 1.0 · 13 décembre 2026
 
 Cette bible rassemble le concept et les règles décrits dans le dépôt `elyra-grand-pas`. La conversation initiale n'a pas été retrouvée avec suffisamment de certitude pour lui attribuer des idées supplémentaires : le document s'appuie donc sur le README et les fichiers de données et de progression.

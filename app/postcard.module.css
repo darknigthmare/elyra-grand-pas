@@ -1,0 +1,56 @@
+.spriteSource {
+  --walker-frame: 0%;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #0c202a;
+  box-shadow: 0 6px 20px #0005, 0 0 0 1px var(--line);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.options button {
+  flex: 1 1 112px;
+  font-size: 15px;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.options svg {
+  width: 18px;
+}
+
+.options button[aria-pressed="true"] {
+  background: #ffd88618;
+  border-color: #ffdd8988;
+  color: var(--gold);
+}
+
+.download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.download[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.download:focus-visible {
+  outline: 3px solid #fff2aa;
+  outline-offset: 3px;
+}

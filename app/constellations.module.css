@@ -1,0 +1,224 @@
+.gallery {
+  padding-top: 3px;
+}
+.chart {
+  background:
+    radial-gradient(ellipse at 63% 46%, #3956973a, transparent 58%),
+    linear-gradient(#0b1936d9, #06122ada 64%, #15123eaa),
+    var(--backdrop) center/cover;
+  position: relative;
+  isolation: isolate;
+  color: white;
+  border-block: 1px solid #e8d1ff44;
+  margin: 24px calc(-1 * var(--pad)) 15px;
+  padding: 16px 10px 6px;
+}
+.chart:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at 30% 23%, #ffffffa8 0.6px, transparent 1.1px),
+    radial-gradient(circle at 20% 76%, #e0e6ff73 0.7px, transparent 1.3px),
+    radial-gradient(circle at 50% 20%, #e3ceff66 0.9px, transparent 1.4px);
+  background-size:
+    43px 61px,
+    79px 87px,
+    143px 94px;
+}
+.copy {
+  text-align: center;
+  text-shadow: 0 2px 6px #000;
+}
+.copy small {
+  color: var(--glow);
+  font-weight: 850;
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.gallery .copy h2 {
+  margin: 5px 0 0;
+  font-size: clamp(23px, 3vw, 31px);
+  padding: 0;
+}
+.sky {
+  position: relative;
+  width: min(100%, 54vh);
+  margin: auto;
+  aspect-ratio: 100/64;
+  touch-action: none;
+  user-select: none;
+  isolation: isolate;
+}
+.sky[data-locked="true"] {
+  opacity: 0.46;
+  filter: grayscale(1);
+}
+.sky svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sky line {
+  stroke: #dbe6ff94;
+  stroke-width: 0.4;
+  stroke-dasharray: 1.2 1.2;
+}
+.sky polyline {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 0.68;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1.3px var(--glow));
+}
+.sky .star {
+  position: absolute;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  min-height: 0;
+  border-radius: 50%;
+  color: #e6eeff;
+}
+.star span {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 5px 2px currentColor,
+    0 0 22px 4px currentColor;
+  pointer-events: none;
+}
+.star span:after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background: inherit;
+  clip-path: polygon(0 50%, 41% 41%, 50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%);
+}
+.sky .star[data-lit="true"] {
+  color: var(--glow);
+}
+.sky .star[data-lit="true"] span {
+  background: var(--glow);
+}
+.sky .star[data-active="true"] span {
+  width: 15px;
+  height: 15px;
+  background: #fff2ad;
+  color: #ffbd4b;
+}
+.sky[data-won="false"] .star[data-active="true"]:after,
+.star[data-hint="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2px solid #ffd369;
+  box-shadow: 0 0 12px #fa5b;
+  animation: glow 2s infinite;
+}
+.sky .star[data-hint="true"]:after {
+  border-color: #80ffbc;
+  box-shadow: 0 0 17px #76ffae;
+}
+@keyframes glow {
+  50% {
+    scale: 1.12;
+  }
+}
+.prize,
+.lock {
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+  gap: 8px;
+  font-size: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.prize > span {
+  margin-left: auto;
+  color: white;
+}
+.prize b {
+  font-weight: 800;
+}
+.gallery .instruction {
+  font-size: 15px;
+  margin-bottom: 12px;
+  min-height: 3em;
+}
+.tools,
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+}
+.tools {
+  margin-top: 12px;
+}
+.tools button {
+  color: var(--gold);
+  font-size: 14px;
+  gap: 6px;
+  flex: 1;
+  background: #5e8ca122;
+  border: 1px solid #8692a852;
+  border-radius: 9px;
+}
+.tools button:disabled {
+  opacity: 0.5;
+}
+.tools svg {
+  width: 17px;
+}
+.pager {
+  gap: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0 -12px;
+  padding-top: 6px;
+}
+.pager button {
+  flex: 1;
+  color: #92a3bb;
+  font-size: 20px;
+}
+.pager button[aria-current="true"] {
+  color: var(--gold);
+  text-shadow: 0 0 14px #ffd370;
+  box-shadow: inset 0 -2px;
+}
+@media (max-width: 400px) {
+  .tools button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .tools svg {
+    width: 14px;
+  }
+  .sky .star {
+    width: 36px;
+    height: 36px;
+  }
+  .star span {
+    height: 8px;
+    width: 8px;
+  }
+}
+@media (max-height: 690px) {
+  .chart {
+    margin-top: 16px;
+    padding-top: 8px;
+  }
+  .sky {
+    width: min(100%, 40vh);
+  }
+}

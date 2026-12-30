@@ -1,373 +1,797 @@
 "use client";
 
-import Image from "next/image";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { UNIVERSE_BY_ID, UNIVERSES, type UniverseId } from "./gameData";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  BookOpen,
+  Camera,
+  Sun,
+  Orbit,
+  Check,
+  ChevronRight,
+  CloudRain,
+  CloudSun,
+  Compass,
+  Expand,
+  Flag,
+  Footprints,
+  House,
+  Map as Atlas,
+  MapPin,
+  Moon,
+  Pause,
+  Play,
+  Settings,
+  Shrink,
+  SkipForward,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import { UNIVERSE_BY_ID, UNIVERSES, type Encounter, type Universe, type UniverseId } from "./gameData";
 import {
   DAILY_GOAL,
-  STORAGE_KEY_V1,
-  STORAGE_KEY_V2,
   addStepsToSave,
   claimUniverseQuest,
+  completedWorlds,
   createDefaultSave,
   encounterById,
-  isUniverseUnlocked,
-  localDateKey,
-  migrateLegacySave,
-  normalizeSave,
+  finishJourney,
+  questReward,
+  refreshDay,
   resolveEncounter,
   selectUniverse,
   unlockedCount,
+  travelerLevel,
+  lightConstellation,
+  equipAura,
+  upgradeRefuge,
   type GameSave,
+  type UpgradeKind,
 } from "./gameEngine";
-import {
-  acceptStepDelta,
-  createStepMotionState,
-  createStepRuntimeState,
-  detectStep,
-  resetStepMotionState,
-  type StepSource,
-} from "./stepMotion";
-import {
-  VISUAL_PLANES,
-  WORLD_ROUTE_SEGMENT_COUNT,
-  getLocalParallaxPx,
-  getRouteRenderSegments,
-  getRouteSceneState,
-  getWorldLayerAtlasPath,
-  type VisualPlane,
-  type VisualSegment,
-} from "./worldVisualData";
+import { acceptStepDelta, createStepMotionState, createStepRuntimeState, detectStep } from "./stepMotion";
+import { readGame, storeGame } from "./saveGame";
+import { setAmbience, playCue, setMix, type SoundMix } from "./soundscape";
+import { registerOffline } from "./registerOffline";
+import { Crest, Pixel, fmt } from "./Art";
+import { lumeStory } from "./chronicles";
+import { Scenery } from "./Scenery";
+import { Journal, Meter, Refuge, Worlds } from "./Book";
+import { GameDialog, type Overlay } from "./GameDialog";
 
-
-type Tab = "voyage" | "mondes" | "journal" | "refuge";
-type SensorMode = "idle" | "motion" | "demo";
-type RefugeProgress = { refugeLevel: number; observatoryLevel: number };
-
-const REFUGE_STORAGE_KEY = "elyra_refuge_v1";
-const HYDRATION_DATE_KEY = "1970-01-01";
-const DEFAULT_REFUGE: RefugeProgress = { refugeLevel: 1, observatoryLevel: 0 };
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const formatSteps = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
-
-function Icon({ name }: { name: string }) {
-  const icons: Record<string, string> = { foot: "◒", leaf: "❧", spark: "✦", flame: "♨", route: "⌁", worlds: "◈", journal: "▤", refuge: "⌂", heart: "♥", lock: "◆", compass: "✥" };
-  return <span aria-hidden="true">{icons[name] ?? "•"}</span>;
-}
-
-function loadInitialSave(): GameSave {
-  if (typeof window === "undefined") return createDefaultSave();
-  try {
-    const current = window.localStorage.getItem(STORAGE_KEY_V2);
-    if (current) return normalizeSave(JSON.parse(current));
-    const legacy = window.localStorage.getItem(STORAGE_KEY_V1);
-    if (legacy) return migrateLegacySave(JSON.parse(legacy));
-  } catch {
-    // A broken or unavailable local storage must never block the adventure.
-  }
-  return createDefaultSave();
-}
-
-function loadRefugeProgress(): RefugeProgress {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(REFUGE_STORAGE_KEY) ?? "null") as Partial<RefugeProgress> | null;
-    return {
-      refugeLevel: clamp(Math.floor(Number(value?.refugeLevel) || 1), 1, 7),
-      observatoryLevel: clamp(Math.floor(Number(value?.observatoryLevel) || 0), 0, 3),
-    };
-  } catch {
-    return DEFAULT_REFUGE;
-  }
-}
+const tabs = [
+  { id: "voyage", label: "Voyage", Icon: Compass },
+  { id: "mondes", label: "Mondes", Icon: Atlas },
+  { id: "journal", label: "Journal", Icon: BookOpen },
+  { id: "refuge", label: "Refuge", Icon: House },
+] as const;
+type Tab = (typeof tabs)[number]["id"];
+type Mode = "motion" | "demo" | "idle";
 
 export function GrandPasGameV2() {
-  const [save, setSave] = useState<GameSave>(() => createDefaultSave(HYDRATION_DATE_KEY));
-  const [refugeProgress, setRefugeProgress] = useState<RefugeProgress>(DEFAULT_REFUGE);
-  const [hasLoaded, setHasLoaded] = useState(false);
+  const [save, setSave] = useState(() => createDefaultSave("1970-01-01"));
+  const current = useRef(save);
+  const [loaded, setLoaded] = useState(false);
+  const [warning, warn] = useState("");
   const [tab, setTab] = useState<Tab>("voyage");
-  const [sensorMode, setSensorMode] = useState<SensorMode>("idle");
-  const [isWalking, setIsWalking] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [atlasOpen, setAtlasOpen] = useState(false);
-  const [toast, setToast] = useState("");
-  const [greeting, setGreeting] = useState("Bienvenue, voyageur");
-  const [movementSequence, setMovementSequence] = useState(0);
-  const [encountersPaused, setEncountersPaused] = useState(false);
-  const motionState = useRef(createStepMotionState());
-  const stepRuntime = useRef(createStepRuntimeState());
-  const previousPendingCount = useRef(0);
+  const [overlay, open] = useState<Overlay | null>(null);
+  const [mode, setMode] = useState<Mode>("idle");
+  const [playing, play] = useState(false);
+  const [fast, setFast] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [twilight, setTwilight] = useState(false);
+  const [mix, updateMix] = useState<SoundMix>({ music: 0.45, ambience: 0.55, effects: 0.65 });
+  const [quiet, setQuiet] = useState(false);
+  const [immersive, expand] = useState(false);
+  const [sequence, setSequence] = useState(0);
+  const [toast, notify] = useState("");
+  const runtime = useRef(createStepRuntimeState());
+  const walking = playing && (mode === "motion" || (tab === "voyage" && !overlay));
+
+  const world = UNIVERSE_BY_ID[save.activeUniverseId];
+  const p = save.worldProgress[world.id];
+  const complete = completedWorlds(save);
+  const pending = world.encounters.find((e) => save.pendingEncounters.includes(e.id));
+  const next = world.encounters.find((e) => e.at > p.steps && !save.resolvedEncounters.includes(e.id));
+  const remaining = Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
+  const finished = p.steps >= world.routeGoal;
+  const questReady = p.dailySteps >= world.questGoal && !p.claimedQuest;
+
+  function commit(value: GameSave, reset = false) {
+    if (value === current.current) return;
+    current.current = value;
+    setSave(value);
+    if (warning && !reset) return;
+    try {
+      storeGame(window.localStorage, value, reset);
+      if (reset) warn("");
+    } catch {
+      warn("Sauvegarde indisponible. Exportez votre partie dans les réglages.");
+    }
+  }
+
+  const checkDate = useEffectEvent(() => {
+    if (loaded) commit(refreshDay(current.current));
+  });
 
   useEffect(() => {
-    window.queueMicrotask(() => {
-    const hour = new Date().getHours();
-    setGreeting(hour < 12 ? "Bonjour, voyageur" : hour < 18 ? "Belle marche, voyageur" : "Bonsoir, voyageur");
-    setSave(loadInitialSave());
-    setRefugeProgress(loadRefugeProgress());
-    setHasLoaded(true);
+    registerOffline();
+    let live = true;
+    queueMicrotask(() => {
+      if (!live) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setQuiet(reduced);
+      try {
+        setTwilight(localStorage.getItem("elyra-twilight") === "true");
+        const levels = JSON.parse(localStorage.getItem("elyra-mix") ?? "null");
+        if (
+          levels &&
+          [levels.music, levels.ambience, levels.effects].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)
+        ) {
+          updateMix(levels);
+          setMix(levels);
+        }
+      } catch {
+        /* Defaults also work when storage is disabled. */
+      }
+      try {
+        const { save: restored, notice } = readGame(window.localStorage);
+        current.current = restored;
+        setSave(restored);
+        notify(notice);
+        setQuiet(reduced || window.localStorage.getItem("elyra-quiet") === "true");
+      } catch (error) {
+        warn(
+          error instanceof RangeError
+            ? "Sauvegarde plus récente. Partie temporaire."
+            : "Stockage indisponible ou illisible. Partie temporaire.",
+        );
+      }
+      setLoaded(true);
     });
+    function visibility() {
+      if (document.hidden) play(false);
+      else checkDate();
+    }
+    const timer = setInterval(checkDate, 15000);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visibility);
+      setAmbience(null);
+    };
   }, []);
-
-  useEffect(() => {
-    if (!hasLoaded) return;
-    try { window.localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(save)); } catch { /* Private browsing can disable local storage. */ }
-  }, [hasLoaded, save]);
-
-  useEffect(() => {
-    if (!hasLoaded) return;
-    try { window.localStorage.setItem(REFUGE_STORAGE_KEY, JSON.stringify(refugeProgress)); } catch { /* Private browsing can disable local storage. */ }
-  }, [hasLoaded, refugeProgress]);
 
   useEffect(() => {
     if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(""), 3000);
-    return () => window.clearTimeout(timeout);
+    const timer = setTimeout(() => notify(""), 2600);
+    return () => clearTimeout(timer);
   }, [toast]);
 
-  const activeUniverse = UNIVERSE_BY_ID[save.activeUniverseId];
-  const worldProgress = save.worldProgress[activeUniverse.id];
-  const routeProgress = clamp(worldProgress.steps / activeUniverse.routeGoal, 0, 1);
-  const dailyProgress = clamp(save.stepsToday / DAILY_GOAL, 0, 1);
-  const modalEncounter = encounterById(save.pendingEncounters[0]);
-  const visibleEncounter = encountersPaused ? undefined : modalEncounter;
-  const nextEvent = activeUniverse.encounters.find((event) => !save.resolvedEncounters.includes(event.id) && !save.pendingEncounters.includes(event.id) && event.at > worldProgress.steps);
-  const remaining = Math.max(0, (nextEvent?.at ?? activeUniverse.routeGoal) - worldProgress.steps);
-  const distanceKm = (save.totalSteps * 0.00072).toFixed(1).replace(".", ",");
-  const level = Math.max(1, Math.floor(save.totalSteps / 2500) + 1);
-  const nextLockedUniverse = UNIVERSES.find((universe) => !isUniverseUnlocked(save, universe.id));
-
   useEffect(() => {
-    if (save.pendingEncounters.length > previousPendingCount.current) window.queueMicrotask(() => setEncountersPaused(false));
-    previousPendingCount.current = save.pendingEncounters.length;
-  }, [save.pendingEncounters.length]);
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !overlay) expand(false);
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [overlay]);
 
-  const acceptSteps = useCallback((amount: number, source: StepSource) => {
-    const result = acceptStepDelta(stepRuntime.current, { source, delta: amount, observedAt: Date.now() });
-    if (result.acceptedDelta === 0) return;
-    stepRuntime.current = result.state;
-    setMovementSequence(result.state.movementSequence);
-    setSave((current) => addStepsToSave(current, result.acceptedDelta));
-  }, []);
-
+  // A paused simulation can also be played one short stride at a time.
+  const manual = mode === "demo" && !playing && tab === "voyage" && !overlay;
+  function stride() {
+    if (manual) advance(Math.min(10, remaining || Infinity), "demo");
+  }
+  const keyboardStride = useEffectEvent(stride);
   useEffect(() => {
-    if (!isWalking || sensorMode !== "demo") return;
-    const interval = window.setInterval(() => acceptSteps(3, "demo"), 560);
-    return () => window.clearInterval(interval);
-  }, [acceptSteps, isWalking, sensorMode]);
+    if (!manual) return;
+    function right(event: KeyboardEvent) {
+      if (event.key !== "ArrowRight" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+        return;
+      event.preventDefault();
+      if (!event.repeat) keyboardStride();
+    }
+    window.addEventListener("keydown", right);
+    return () => window.removeEventListener("keydown", right);
+  }, [manual]);
 
+  function close() {
+    open(null);
+  }
+  function navigate(to: Tab) {
+    close();
+    notify("");
+    expand(false);
+    setTab(to);
+    window.scrollTo(0, 0);
+  }
+  function showRoute(w: Universe) {
+    open({ kind: "route", world: w });
+  }
+  function meet(e: Encounter) {
+    open({ kind: "encounter", encounter: e });
+  }
+  function showEnding() {
+    open({ kind: "ending" });
+  }
+  function toggleTwilight() {
+    setTwilight(!twilight);
+    playCue("star");
+    try {
+      localStorage.setItem("elyra-twilight", String(!twilight));
+    } catch {
+      /* Session only. */
+    }
+  }
+  function changeMix(value: SoundMix) {
+    setMix(value);
+    updateMix(value);
+    try {
+      localStorage.setItem("elyra-mix", JSON.stringify(value));
+    } catch {
+      /* Session only. */
+    }
+  }
+  function openStars() {
+    play(false);
+    open({ kind: "stars" });
+  }
+  function toggleSound() {
+    setAmbience(sound ? null : world.id);
+    setSound(!sound);
+    if (!sound) playCue("reward");
+  }
+
+  function advance(delta: number, source: "motion" | "demo") {
+    if (document.hidden) return;
+    const result = acceptStepDelta(runtime.current, { source, delta, observedAt: Date.now() });
+    if (!result.acceptedDelta) return;
+    runtime.current = result.state;
+    const prev = refreshDay(current.current);
+    const after = addStepsToSave(prev, result.acceptedDelta, source);
+    commit(after);
+    setSequence(result.state.movementSequence);
+    const arrived =
+      prev.worldProgress[world.id].steps < world.routeGoal &&
+      after.worldProgress[world.id].steps >= world.routeGoal;
+    const newFriend = encounterById(
+      after.pendingEncounters.find((id) => !prev.pendingEncounters.includes(id)),
+    );
+    if (newFriend) {
+      playCue("encounter");
+      if (source === "demo") {
+        play(false);
+        meet(newFriend);
+      } else notify("Une rencontre vous attend dans le journal.");
+    } else if (arrived) {
+      playCue("unlock");
+      if (source === "demo") {
+        play(false);
+        showRoute(world);
+      } else notify("Destination atteinte · " + world.landmark);
+    } else if (unlockedCount(after) > unlockedCount(prev)) {
+      playCue("unlock");
+      notify("Nouveau monde ouvert · " + UNIVERSES[unlockedCount(after) - 1].name);
+    } else if (travelerLevel(after) > travelerLevel(prev)) {
+      const index = Math.floor(
+        (after.worldProgress[world.id].steps / world.routeGoal) * (world.milestones.length - 1),
+      );
+      playCue("reward");
+      notify(world.milestones[index] + " · Niveau " + travelerLevel(after));
+    } else playCue("step");
+  }
+
+  const tick = useEffectEvent(() => {
+    if (walking && mode === "demo") advance(Math.min(fast ? 30 : 3, remaining || Infinity), "demo");
+  });
+  const motionStep = useEffectEvent(() => {
+    if (walking && mode === "motion") advance(1, "motion");
+  });
   useEffect(() => {
-    if (!isWalking || sensorMode !== "motion") return;
-    motionState.current = resetStepMotionState();
-    const onMotion = (event: DeviceMotionEvent) => {
+    if (!walking) return;
+    if (mode === "demo") {
+      const timer = setInterval(tick, 360);
+      return () => clearInterval(timer);
+    }
+    let detector = createStepMotionState();
+    const timeout = setTimeout(() => {
+      play(false);
+      setMode("idle");
+      open({ kind: "sensor" });
+    }, 4500);
+    let connected = false;
+    function onMotion(event: DeviceMotionEvent) {
       const a = event.accelerationIncludingGravity;
-      if (!a) return;
-      const result = detectStep(motionState.current, { x: a.x, y: a.y, z: a.z, observedAt: Date.now() });
-      motionState.current = result.state;
-      if (result.accepted) acceptSteps(1, "motion");
-    };
+      if (!a || a.x == null || a.y == null || a.z == null || !Math.hypot(a.x, a.y, a.z)) return;
+      if (!connected) {
+        connected = true;
+        clearTimeout(timeout);
+        notify("Capteur actif · Gardez le jeu ouvert en marchant.");
+      }
+      const result = detectStep(detector, { x: a.x, y: a.y, z: a.z, observedAt: Date.now() });
+      detector = result.state;
+      if (result.accepted) motionStep();
+    }
     window.addEventListener("devicemotion", onMotion);
     return () => {
+      clearTimeout(timeout);
       window.removeEventListener("devicemotion", onMotion);
-      motionState.current = resetStepMotionState();
     };
-  }, [acceptSteps, isWalking, sensorMode]);
+  }, [mode, walking]);
 
-  async function startWalking() {
-    if (isWalking) {
-      setIsWalking(false);
-      motionState.current = resetStepMotionState();
-      setToast("Promenade mise en pause · le monde reste exactement à votre dernier pas.");
-      return;
+  async function startMotion() {
+    const sensor = window.DeviceMotionEvent as
+      | (typeof DeviceMotionEvent & { requestPermission?: () => Promise<PermissionState> })
+      | undefined;
+    try {
+      if (sensor && (!sensor.requestPermission || (await sensor.requestPermission()) === "granted")) {
+        setMode("motion");
+        play(true);
+        close();
+        notify("Recherche du capteur… Gardez le jeu ouvert.");
+        return;
+      }
+    } catch {
+      /* Offer the explicit simulation when permission is denied. */
     }
-    const motionEvent = typeof window !== "undefined" ? window.DeviceMotionEvent : undefined;
-    if (motionEvent) {
-      const permissionTarget = motionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<PermissionState> };
-      if (typeof permissionTarget.requestPermission === "function") {
-        try {
-          if ((await permissionTarget.requestPermission()) === "granted") { setSensorMode("motion"); setIsWalking(true); setToast("Capteur activé · le décor attend votre prochain pas."); return; }
-        } catch { /* Permission denied: discovery mode remains available. */ }
-      } else { setSensorMode("motion"); setIsWalking(true); setToast("Détection active · le décor attend votre prochain pas."); return; }
+    open({ kind: "sensor" });
+  }
+  function demo() {
+    close();
+    setMode("demo");
+    play(true);
+    advance(1, "demo");
+  }
+  function exitMode() {
+    play(false);
+    setMode("idle");
+    setFast(false);
+  }
+  function choose(id: UniverseId) {
+    if (world.id !== id) {
+      const value = selectUniverse(current.current, id);
+      if (value.activeUniverseId !== id) return;
+      play(false);
+      commit(value);
+      setSequence(0);
+      if (sound) setAmbience(id);
     }
-    setSensorMode("idle");
-    setIsWalking(false);
-    setToast("Capteur indisponible · utilisez le mode découverte séparé pour tester le voyage.");
+    navigate("voyage");
+    if (world.id !== id) notify(UNIVERSE_BY_ID[id].chapter);
   }
-
-  function useDemo() {
-    motionState.current = resetStepMotionState();
-    setSensorMode("demo"); setIsWalking(true); setToast("Mode découverte activé · seuls les pas simulés font avancer le monde.");
+  function claim() {
+    const now = refreshDay(current.current);
+    const nextSave = claimUniverseQuest(now);
+    commit(nextSave);
+    if (nextSave !== now) {
+      playCue("reward");
+      const prize = questReward(now);
+      notify(
+        "Quête accomplie · +" +
+          prize.leaves +
+          " feuilles" +
+          (prize.sparks ? " · +" + prize.sparks + " étincelles" : ""),
+      );
+      close();
+    }
   }
-  function chooseUniverse(universeId: UniverseId) {
-    if (!isUniverseUnlocked(save, universeId)) { setToast(`Ce monde s’ouvre à ${formatSteps(UNIVERSE_BY_ID[universeId].unlockAt)} pas cumulés.`); return; }
-    setSave((current) => selectUniverse(current, universeId)); setTab("voyage"); setAtlasOpen(false); setToast(`${UNIVERSE_BY_ID[universeId].name} · expédition sélectionnée.`);
+  function improve(kind: UpgradeKind) {
+    const value = upgradeRefuge(current.current, kind);
+    if (value === current.current) return;
+    commit(value);
+    playCue("reward");
+    notify(
+      kind === "refuge"
+        ? "Le Nid s’agrandit · +3 feuilles par quête"
+        : "Observatoire amélioré · +1 étincelle par quête",
+    );
   }
-  function chooseEncounter(choice: string) {
-    if (!visibleEncounter) return;
-    setSave((current) => resolveEncounter(current, visibleEncounter.id, choice));
-    setEncountersPaused(false);
-    setToast(`${choice} · +${visibleEncounter.rewardLeaves} feuilles · +${visibleEncounter.rewardSparks} éclat${visibleEncounter.rewardSparks > 1 ? "s" : ""}`);
+  function replaceSave(value: GameSave) {
+    exitMode();
+    navigate("voyage");
+    setSequence(0);
+    runtime.current = createStepRuntimeState();
+    if (sound) setAmbience(value.activeUniverseId);
+    commit(value, true);
+    notify(value.totalSteps ? "Partie restaurée" : "Une nouvelle aventure commence.");
   }
-  function postponeEncounter() {
-    setEncountersPaused(true);
-    setToast("Rencontre gardée dans le journal.");
-  }
-  function claimQuest() { const before = worldProgress.claimedQuest; setSave((current) => claimUniverseQuest(current)); if (!before) setToast(`Quête accomplie · ressources de ${activeUniverse.name} reçues.`); }
-  function improveRefuge(kind: "refuge" | "observatory") {
-    const isRefuge = kind === "refuge";
-    const currentLevel = isRefuge ? refugeProgress.refugeLevel : refugeProgress.observatoryLevel;
-    const maximum = isRefuge ? 7 : 3;
-    const cost = isRefuge ? 40 * currentLevel : 12 * (currentLevel + 1);
-    const available = isRefuge ? save.leaves : save.sparks;
-    if (currentLevel >= maximum || available < cost) return;
-    setSave((current) => ({ ...current, leaves: current.leaves - (isRefuge ? cost : 0), sparks: current.sparks - (isRefuge ? 0 : cost) }));
-    setRefugeProgress((current) => isRefuge
-      ? { ...current, refugeLevel: current.refugeLevel + 1 }
-      : { ...current, observatoryLevel: current.observatoryLevel + 1 });
-    setToast(isRefuge ? "Le Nid des Brèches gagne un niveau." : "L’Observatoire révèle un nouvel horizon.");
-  }
-  function resetAdventure() {
-    if (!window.confirm("Réinitialiser toute l’aventure, les ressources et les améliorations du refuge ? Cette action est définitive.")) return;
-    setIsWalking(false);
-    setSensorMode("idle");
-    motionState.current = resetStepMotionState();
-    stepRuntime.current = createStepRuntimeState();
-    setMovementSequence(0);
-    setSave(createDefaultSave(localDateKey()));
-    setRefugeProgress(DEFAULT_REFUGE);
-    setEncountersPaused(false);
-    setMenuOpen(false);
-    setToast("Aventure locale réinitialisée.");
-  }
-
-  const theme = {
-    "--world-accent": activeUniverse.accent,
-    "--world-accent-soft": activeUniverse.accentSoft,
-    "--world-ink": activeUniverse.ink,
-    "--world-overlay": activeUniverse.overlay,
-    "--route-position": `${12 + routeProgress * 58}%`,
-    "--daily": `${dailyProgress * 360}deg`,
-  } as React.CSSProperties;
-
+  const goalReached = complete.includes(world);
+  const allDone = complete.length === UNIVERSES.length;
+  const level = travelerLevel(save);
+  const modeName = mode === "demo" ? "Découverte · pas simulés" : "Capteur · pas détectés";
   return (
-    <main className={`app-shell universe-${activeUniverse.id}`} style={theme}>
-      <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar">
-        <button className="profile-button" aria-label="Ouvrir le profil" onClick={() => setMenuOpen(true)}><span className="profile-ring"><Image src="/assets/elyra-avatar.png" alt="" width={1254} height={1254} sizes="44px" /></span><span><small>{greeting}</small><strong>Niveau {level}</strong></span></button>
-        <div className="resources" role="group" aria-label="Ressources disponibles"><span className="resource leaf"><Icon name="leaf" /> {save.leaves}<span className="resource-name">feuilles</span></span><span className="resource spark"><Icon name="spark" /> {save.sparks}<span className="resource-name">éclats</span></span><button className="round-button" aria-label="Ouvrir les réglages" onClick={() => setMenuOpen(true)}>☰</button></div>
+    <main
+      className={
+        "shell" +
+        (tab === "voyage" ? " on-road" : "") +
+        (quiet ? " quiet" : "") +
+        (immersive ? " immersive" : "")
+      }
+      aria-busy={!loaded}
+    >
+      <header className="top">
+        <button
+          className="brand"
+          onClick={() => open({ kind: "help" })}
+          title="Sept mondes. Un seul voyage."
+          aria-label="Élyra · Comment jouer"
+        >
+          <Crest />
+          Élyra
+        </button>
+        <nav aria-label="Navigation principale">
+          {tabs.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              aria-label={label}
+              onClick={() => navigate(id)}
+              aria-current={tab === id ? "page" : undefined}
+            >
+              <Icon />
+              {label}
+              {((id === "journal" && (save.pendingEncounters.length > 0 || questReady)) ||
+                (id === "refuge" && allDone && !save.ending)) && (
+                <i className="notice" aria-label="Nouveauté" />
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="purse">
+          <button title="Ressources du refuge" onClick={() => navigate("refuge")}>
+            <span>
+              <Pixel name="leaf" />
+              {fmt(save.leaves)}
+              <span className="sr"> feuilles</span>
+            </span>
+            <span>
+              <Pixel name="crystal" />
+              {fmt(save.sparks)}
+              <span className="sr"> étincelles</span>
+            </span>
+          </button>
+          <button
+            className="round sound-toggle"
+            aria-label={sound ? "Couper le son" : "Activer le son"}
+            aria-pressed={sound}
+            onClick={toggleSound}
+          >
+            {sound ? <Volume2 /> : <VolumeX />}
+          </button>
+          <button className="round" aria-label="Réglages" onClick={() => open({ kind: "settings" })}>
+            <Settings />
+          </button>
+        </div>
       </header>
-
-      {tab === "voyage" && <VoyageScreen save={save} activeUniverse={activeUniverse} worldProgress={worldProgress} routeProgress={routeProgress} dailyProgress={dailyProgress} movementSequence={movementSequence} isWalking={isWalking} sensorMode={sensorMode} nextEvent={nextEvent} remaining={remaining} nextLockedUniverse={nextLockedUniverse} setAtlasOpen={setAtlasOpen} setTab={setTab} startWalking={startWalking} useDemo={useDemo} />}
-      {tab === "mondes" && <WorldsScreen save={save} chooseUniverse={chooseUniverse} />}
-      {tab === "journal" && <JournalScreen save={save} activeUniverse={activeUniverse} worldProgress={worldProgress} distanceKm={distanceKm} claimQuest={claimQuest} />}
-      {tab === "refuge" && <RefugeScreen save={save} progress={refugeProgress} improve={improveRefuge} />}
-
-      <nav className="bottom-nav" aria-label="Navigation principale">
-        {([ ["voyage", "route", "Voyage"], ["mondes", "worlds", "Mondes"], ["journal", "journal", "Journal"], ["refuge", "refuge", "Refuge"] ] as [Tab, string, string][]).map(([id, icon, label]) => <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined} aria-pressed={tab === id} onClick={() => setTab(id)}><Icon name={icon} /><span>{label}</span></button>)}
-      </nav>
-
-      {atlasOpen && <AtlasModal save={save} close={() => setAtlasOpen(false)} chooseUniverse={chooseUniverse} />}
-      {menuOpen && <SettingsModal save={save} sensorMode={sensorMode} activeUniverseName={activeUniverse.name} close={() => setMenuOpen(false)} resetAdventure={resetAdventure} />}
-      {visibleEncounter && <EncounterModal encounterId={visibleEncounter.id} pendingCount={save.pendingEncounters.length} chooseEncounter={chooseEncounter} postponeEncounter={postponeEncounter} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {warning && (
+        <div role="alert" className="warning">
+          {warning}
+        </div>
+      )}
+      {tab === "voyage" && (
+        <div className="voyage">
+          <section className="world" aria-label={world.name}>
+            <Scenery
+              world={world}
+              key={world.id}
+              steps={p.steps}
+              sequence={sequence}
+              quiet={quiet}
+              aura={save.aura}
+              twilight={twilight}
+              paused={!!overlay}
+              companion={lumeStory(save.journal)?.companion ?? false}
+            />
+            {manual && (
+              <button
+                type="button"
+                className="stride-area"
+                aria-label="Simuler dix pas"
+                aria-keyshortcuts="ArrowRight"
+                title="Simuler dix pas (→)"
+                onClick={stride}
+              />
+            )}
+            <div className="location" key={"location-" + world.id}>
+              <div className="eyebrow">
+                <i /> Chapitre {world.chapter.split(" ")[0]} <i />
+              </div>
+              <h1>{world.name}</h1>
+              <button onClick={() => showRoute(world)}>
+                <MapPin size={20} />
+                {world.routeName}
+                <ChevronRight size={17} />
+              </button>
+            </div>
+            <button
+              className={"daily" + (questReady ? " available" : "")}
+              onClick={() => open({ kind: "quest" })}
+            >
+              <Pixel name="scroll" size={40} />
+              <span className="daily-copy">
+                <small>
+                  {p.claimedQuest ? "Quête accomplie" : questReady ? "Récompense prête" : "Quête du jour"}
+                </small>
+                <strong>{world.questTitle}</strong>
+                <span className="daily-track">
+                  <span>
+                    <span style={{ width: Math.min(100, (p.dailySteps / world.questGoal) * 100) + "%" }} />
+                  </span>
+                  {p.claimedQuest ? (
+                    <Check size={18} />
+                  ) : (
+                    fmt(Math.min(p.dailySteps, world.questGoal)) + " / " + fmt(world.questGoal)
+                  )}
+                </span>
+              </span>
+              <ChevronRight size={19} />
+            </button>
+            <button type="button" className="star-link" onClick={openStars} aria-label="Constellations">
+              <Orbit />
+              <span>Constellations</span>
+              <b>{save.constellations.length}/7</b>
+              <ChevronRight size={16} />
+            </button>
+            <div className="horizon">
+              <button
+                className="climate"
+                onClick={toggleTwilight}
+                aria-label={twilight ? "Revenir au jour" : "Passer au crépuscule"}
+                aria-pressed={twilight}
+              >
+                {twilight ? (
+                  <Moon />
+                ) : world.ambient === "leaves" || world.ambient === "runes" ? (
+                  <Pixel name="sun" size={23} />
+                ) : world.ambient === "rain" ? (
+                  <CloudRain />
+                ) : world.ambient === "stars" || world.ambient === "fog" ? (
+                  <Moon />
+                ) : (
+                  <CloudSun />
+                )}
+                {twilight ? "Crépuscule" : world.weather}
+                <i />
+                {world.temperature}
+                <span>{twilight ? <Sun /> : <Moon />}</span>
+              </button>
+              <div className="scene-tools">
+                <button
+                  className="round"
+                  aria-label="Créer une carte postale"
+                  title="Créer une carte postale"
+                  onClick={() => open({ kind: "photo" })}
+                >
+                  <Camera />
+                </button>
+                <button
+                  className="round"
+                  aria-label={immersive ? "Quitter la vue immersive" : "Vue immersive"}
+                  aria-pressed={immersive}
+                  onClick={() => expand(!immersive)}
+                >
+                  {immersive ? <Shrink /> : <Expand />}
+                </button>
+              </div>
+            </div>
+            {(pending || finished) && (
+              <button
+                className="beacon"
+                onClick={() => (pending ? meet(pending) : allDone ? showEnding() : showRoute(world))}
+              >
+                <Sparkles size={18} />
+                <span>{pending ? "Rencontre" : allDone ? "Porte de l’Aube" : "Étape terminée"}</span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+            {immersive && mode !== "idle" && (
+              <button className="live" onClick={() => play(!playing)}>
+                {playing ? <Pause /> : <Play />}
+                {modeName} · {fmt(p.steps)}
+              </button>
+            )}
+          </section>
+          <section className="dashboard" aria-label="Marche">
+            <button className="steps" onClick={() => open({ kind: "stats" })}>
+              <span
+                className="medal"
+                style={
+                  {
+                    "--ring": Math.min(360, (save.stepsToday / DAILY_GOAL) * 360) + "deg",
+                  } as React.CSSProperties
+                }
+              >
+                <span className="profile-art" />
+                <span className="level">Niv. {level}</span>
+              </span>
+              <span className="counter">
+                <span className="dash-label">
+                  <Footprints size={18} />
+                  Pas du jour
+                </span>
+                <span className="amount">
+                  <b>{fmt(save.stepsToday)}</b>
+                  {save.stepsToday >= DAILY_GOAL ? (
+                    <Check size={18} aria-label="Objectif atteint" />
+                  ) : (
+                    <span> / {fmt(DAILY_GOAL)}</span>
+                  )}
+                </span>
+                <span className="step-help">
+                  {save.demoStepsToday
+                    ? fmt(save.demoStepsToday) + " simulés"
+                    : save.stepsToday > save.motionStepsToday
+                      ? "Historique inclus"
+                      : save.stepsToday >= DAILY_GOAL
+                        ? "Objectif atteint"
+                        : "Objectif quotidien"}
+                </span>
+              </span>
+            </button>
+            <div className="road">
+              <button className="road-label between" onClick={() => showRoute(world)}>
+                <span className="dash-label">
+                  <Flag size={17} />
+                  {world.landmark}
+                </span>
+                <span>
+                  <b>{fmt(Math.min(p.steps, world.routeGoal))}</b> / {fmt(world.routeGoal)} pas
+                </span>
+              </button>
+              <div className="milestones">
+                <Meter value={p.steps} max={world.routeGoal} label={world.routeName} />
+                {world.milestones.map((name, n) => (
+                  <i
+                    key={name}
+                    title={name}
+                    className={
+                      p.steps >= (world.routeGoal * n) / (world.milestones.length - 1) ? "reached" : ""
+                    }
+                  />
+                ))}
+              </div>
+              <button
+                className="destination"
+                onClick={() =>
+                  pending
+                    ? meet(pending)
+                    : allDone
+                      ? showEnding()
+                      : goalReached
+                        ? navigate("mondes")
+                        : showRoute(world)
+                }
+              >
+                <Sparkles size={16} />
+                {pending
+                  ? "Lire la rencontre"
+                  : allDone
+                    ? "La Porte de l’Aube"
+                    : goalReached
+                      ? "Explorer un autre monde"
+                      : (next ? "Rencontre dans " : "Arrivée dans ") + fmt(remaining) + " pas"}
+                <ChevronRight size={15} />
+              </button>
+            </div>
+            <div className="controls">
+              {mode === "idle" ? (
+                <>
+                  <button disabled={!loaded} className="gold start" onClick={startMotion}>
+                    <Pixel name="boot" size={31} />
+                    Commencer à marcher
+                  </button>
+                  <button disabled={!loaded} className="discovery" onClick={demo}>
+                    <Play size={16} fill="currentColor" /> Mode découverte
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="between live-label">
+                    {manual ? "Toucher le décor · +10 pas" : modeName}
+                    <button aria-label="Quitter le mode" onClick={exitMode}>
+                      <X size={17} />
+                    </button>
+                  </div>
+                  <div className="transport">
+                    <button className="gold" onClick={() => play(!playing)}>
+                      {playing ? <Pause /> : <Play />}
+                      {playing ? "Pause" : "Reprendre"}
+                    </button>
+                    {mode === "demo" && (
+                      <>
+                        <button
+                          aria-label="Vitesse de simulation"
+                          aria-pressed={fast}
+                          onClick={() => setFast(!fast)}
+                        >
+                          {fast ? "×10" : "×1"}
+                        </button>
+                        <button
+                          aria-label="Simuler jusqu’à la prochaine étape"
+                          title="Simuler jusqu’à la prochaine étape"
+                          onClick={() =>
+                            advance(remaining || Math.max(100, world.questGoal - p.dailySteps), "demo")
+                          }
+                        >
+                          <SkipForward />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      {tab === "mondes" && <Worlds save={save} choose={choose} />}
+      {tab === "journal" && (
+        <Journal save={save} claim={claim} openEncounter={meet} showRoute={showRoute} ending={showEnding} />
+      )}
+      {tab === "refuge" && (
+        <Refuge
+          openStars={openStars}
+          save={save}
+          quiet={quiet}
+          improve={improve}
+          ending={showEnding}
+          showRoute={showRoute}
+        />
+      )}
+      {overlay && (
+        <GameDialog
+          key={overlay.kind}
+          {...{
+            overlay,
+            save,
+            open,
+            close,
+            choose,
+            claim,
+            meet,
+            showEnding,
+            demo,
+            replaceSave,
+            sound,
+            quiet,
+            toggleSound,
+            twilight,
+            mix,
+            changeMix,
+          }}
+          light={(id, path) => commit(lightConstellation(current.current, id, path))}
+          equip={(id) => commit(equipAura(current.current, id))}
+          toggleQuiet={() => {
+            setQuiet(!quiet);
+            try {
+              window.localStorage.setItem("elyra-quiet", String(!quiet));
+            } catch {
+              /* Session-only preference. */
+            }
+          }}
+          answer={(e, choice) => {
+            const before = current.current;
+            const value = resolveEncounter(before, e.id, choice);
+            if (value === before) return;
+            commit(value);
+            playCue("reward");
+            open({
+              kind: "outcome",
+              encounter: e,
+              choice,
+              completed: completedWorlds(value).length > completedWorlds(before).length,
+            });
+          }}
+          finish={(ending) => {
+            commit(finishJourney(current.current, ending));
+            playCue("finish");
+          }}
+        />
+      )}
+      {toast && !overlay && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
     </main>
   );
-}
-
-type VoyageProps = {
-  save: GameSave; activeUniverse: (typeof UNIVERSES)[number]; worldProgress: GameSave["worldProgress"][UniverseId]; routeProgress: number; dailyProgress: number; movementSequence: number; isWalking: boolean; sensorMode: SensorMode; nextEvent: (typeof UNIVERSES)[number]["encounters"][number] | undefined; remaining: number; nextLockedUniverse: (typeof UNIVERSES)[number] | undefined; setAtlasOpen: (value: boolean) => void; setTab: (tab: Tab) => void; startWalking: () => void; useDemo: () => void;
-};
-
-const RouteLayer = memo(function RouteLayer({ plane, segments, atlas, cameraSegments, renderWindowStart, foregroundOnly = false }: {
-  plane: VisualPlane;
-  segments: readonly VisualSegment[];
-  atlas: string;
-  cameraSegments: number;
-  renderWindowStart: number;
-  foregroundOnly?: boolean;
-}) {
-  const layerClassName = foregroundOnly ? "world-layer world-layer-near-front" : `world-layer world-layer-${plane}`;
-  return <div className={layerClassName} aria-hidden="true"><div className="world-layer-track" data-render-window-start={renderWindowStart} key={`${plane}-${foregroundOnly ? "front" : "back"}-${renderWindowStart}`}>
-    {segments.map((segment) => {
-      const layer = segment.layers[plane];
-      const segmentStyle = {
-        "--atlas-x": `${layer.atlasXPercent}%`,
-        "--atlas-y": `${layer.atlasYPercent}%`,
-        "--layer-variant": layer.variant,
-        "--cell-parallax-x": `${getLocalParallaxPx(plane, cameraSegments, segment.index)}px`,
-      } as React.CSSProperties;
-      return <div className={`world-segment variant-${layer.variant} landform-${segment.landform}`} data-landmark={segment.landmark || undefined} data-segment-id={segment.id} key={`${plane}-${segment.id}`} style={segmentStyle}>
-        <div className={`segment-surface ${foregroundOnly ? "near-front-surface" : ""}`} style={{ backgroundImage: `url(${atlas})` }} />
-      </div>;
-    })}
-  </div></div>;
-});
-
-function WorldViewport({ activeUniverse, steps, stepsToday, movementSequence, isTracking }: { activeUniverse: (typeof UNIVERSES)[number]; steps: number; stepsToday: number; movementSequence: number; isTracking: boolean }) {
-  const layerAtlas = getWorldLayerAtlasPath(activeUniverse.id);
-  const scene = getRouteSceneState(activeUniverse.id, steps, activeUniverse.routeGoal);
-  const renderSegments = getRouteRenderSegments(activeUniverse.id, scene);
-  const frame = Math.abs(Math.floor(steps)) % 4;
-  const viewportStyle = {
-    "--track-shift": `${scene.renderTrackPercent}%`,
-    "--walker-frame": `${frame * (100 / 3)}%`,
-  } as React.CSSProperties;
-  return <div className={`pixel-world ambient-${activeUniverse.ambient} ${isTracking ? "is-tracking" : ""}`} data-route-segment={scene.segmentIndex + 1} data-route-segments={WORLD_ROUTE_SEGMENT_COUNT} data-step-sequence={movementSequence} style={viewportStyle}>
-    {VISUAL_PLANES.map((plane) => <RouteLayer atlas={layerAtlas} cameraSegments={scene.cameraSegments} key={plane} plane={plane} renderWindowStart={scene.renderWindowStart} segments={renderSegments} />)}
-    <RouteLayer atlas={layerAtlas} cameraSegments={scene.cameraSegments} foregroundOnly key="near-front" plane="near" renderWindowStart={scene.renderWindowStart} segments={renderSegments} />
-    <div className="world-grade" />
-    <div className="world-particles" aria-hidden="true">{Array.from({ length: 12 }, (_, index) => <i key={index} />)}</div>
-    <div className={`speed-lines ${movementSequence > 0 ? "step-impulse" : ""}`} key={`speed-${movementSequence}`} />
-    <span className={`walker-sprite ${movementSequence > 0 ? "step-impulse" : ""}`} key={`walker-${movementSequence}`} role="img" aria-label={`Votre exploratrice dans ${activeUniverse.name}`} />
-    <div className={`step-shadow ${movementSequence > 0 ? "step-impulse" : ""}`} key={`shadow-${movementSequence}`} />
-    <div className="segment-indicator" aria-hidden="true">Décor {scene.segmentIndex + 1}<span>/ {WORLD_ROUTE_SEGMENT_COUNT}</span></div>
-    <div className="step-bubble"><Icon name="foot" /><strong>{formatSteps(stepsToday)}</strong><small>pas aujourd’hui</small></div>
-    <div className="world-badge"><small>{activeUniverse.genre} · route vivante</small><strong>{activeUniverse.name}</strong></div>
-  </div>;
-}
-
-function VoyageScreen({ save, activeUniverse, worldProgress, routeProgress, dailyProgress, movementSequence, isWalking, sensorMode, nextEvent, remaining, nextLockedUniverse, setAtlasOpen, setTab, startWalking, useDemo }: VoyageProps) {
-  return <div className="screen voyage-screen">
-    <section className="hero-copy" aria-labelledby="hero-title"><div className="world-heading-row"><p className="eyebrow"><span /> Chapitre {activeUniverse.chapter}</p><button className="world-switch" onClick={() => setAtlasOpen(true)}><Icon name="compass" /> Changer</button></div><h1 id="hero-title">Sept mondes.<br /><em>Un seul voyage.</em></h1><p>{activeUniverse.description}</p></section>
-    <section className="journey-card" aria-label={`Progression de ${activeUniverse.routeName}`}>
-      <div className="route-label"><span className="mini-emblem"><Icon name="route" /></span><div><small>{activeUniverse.kicker}</small><strong>{activeUniverse.routeName}</strong></div><span className="weather" role="status" aria-label={`Météo : ${activeUniverse.weather}, ${activeUniverse.temperature}`}>{activeUniverse.weather}<b>{activeUniverse.temperature}</b></span></div>
-      <WorldViewport activeUniverse={activeUniverse} isTracking={isWalking} movementSequence={movementSequence} steps={worldProgress.steps} stepsToday={save.stepsToday} />
-      <div className="route-progress"><div className="progress-track" role="progressbar" aria-label={`Progression de ${activeUniverse.routeName}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(routeProgress * 100)}><span style={{ width: `${routeProgress * 100}%` }} /></div><div className="milestones">{activeUniverse.milestones.map((milestone, index) => { const at = Math.round((activeUniverse.routeGoal / 3) * index); return <span className={worldProgress.steps >= at ? "passed" : index === Math.floor(routeProgress * 3) ? "current" : ""} key={milestone}><b>{milestone}</b><small>{formatSteps(at)}</small></span>; })}</div></div>
-    </section>
-    <section className="daily-row" aria-label="Objectif quotidien"><div className="daily-ring"><span><Icon name="flame" /></span></div><div className="daily-copy"><small>OBJECTIF DU JOUR</small><strong>{formatSteps(save.stepsToday)} <span>/ {formatSteps(DAILY_GOAL)} pas</span></strong><div className="thin-progress" role="progressbar" aria-label="Objectif quotidien" aria-valuemin={0} aria-valuemax={DAILY_GOAL} aria-valuenow={Math.min(save.stepsToday, DAILY_GOAL)}><span style={{ width: `${dailyProgress * 100}%` }} /></div></div><div className="streak"><strong>{unlockedCount(save)}</strong><small>mondes ouverts</small></div></section>
-    <section className="encounter-teaser"><div className="teaser-icon">{nextEvent?.icon ?? "✦"}</div><div><small>PROCHAINE DÉCOUVERTE</small><strong>{nextEvent?.title.replace("…", "") ?? activeUniverse.landmark}</strong><span>{remaining > 0 ? `Encore ${formatSteps(remaining)} pas` : "Le jalon vous attend"}</span></div><button aria-label="Voir le journal" onClick={() => setTab("journal")}>›</button></section>
-    {nextLockedUniverse && <p className="unlock-hint"><Icon name="lock" /> Prochaine brèche : {nextLockedUniverse.name} à {formatSteps(nextLockedUniverse.unlockAt)} pas cumulés.</p>}
-    <div className="walk-actions"><button className={`walk-button ${isWalking ? "active" : ""}`} aria-pressed={isWalking} onClick={startWalking}><span className="walk-icon"><Icon name={isWalking ? "heart" : "foot"} /></span><span><strong>{isWalking ? "Mettre en pause" : "Commencer à marcher"}</strong><small>{sensorMode === "demo" ? "Mode découverte · pas simulés" : isWalking ? "Capteur armé · le monde attend vos pas" : "Téléphone en poche · regardez où vous allez"}</small></span>{isWalking ? <span className="live-pill">{sensorMode === "demo" ? "D\u00C9COUVERTE" : "CAPTEUR ACTIF"}</span> : null}</button>{!isWalking ? <button className="demo-link" onClick={useDemo}>Explorer en mode découverte</button> : null}</div>
-  </div>;
-}
-
-function WorldsScreen({ save, chooseUniverse }: { save: GameSave; chooseUniverse: (id: UniverseId) => void }) {
-  return <div className="screen secondary-screen worlds-screen"><div className="section-heading"><p className="eyebrow"><span /> L’Atlas des Brèches</p><h1>Choisissez votre<br /><em>prochain univers.</em></h1><p>Chaque monde possède sa campagne, ses rencontres et sa progression.</p></div><div className="universe-grid">{UNIVERSES.map((universe) => { const unlocked = isUniverseUnlocked(save, universe.id); const progress = save.worldProgress[universe.id]; const selected = save.activeUniverseId === universe.id; const percentage = Math.round(clamp(progress.steps / universe.routeGoal, 0, 1) * 100); return <article className={`universe-card ${unlocked ? "unlocked" : "locked"} ${selected ? "selected" : ""}`} key={universe.id}><button className="universe-card-action" onClick={() => chooseUniverse(universe.id)} aria-label={unlocked ? `Explorer ${universe.name}, progression ${percentage} %` : `${universe.name} verrouillé`} aria-pressed={selected}><span className="universe-card-art" style={{ backgroundImage: `url(${universe.image})` }}><i>{unlocked ? universe.genre : <><Icon name="lock" /> {formatSteps(universe.unlockAt)}</>}</i></span><span className="universe-card-copy"><small>MONDE {String(universe.order).padStart(2, "0")} · {universe.kicker}</small><strong>{universe.name}</strong><span>{universe.description}</span><b>{formatSteps(progress.steps)} / {formatSteps(universe.routeGoal)} pas</b><em aria-hidden="true"><span style={{ width: `${percentage}%` }} /></em></span></button></article>; })}</div></div>;
-}
-
-function JournalScreen({ save, activeUniverse, worldProgress, distanceKm, claimQuest }: { save: GameSave; activeUniverse: (typeof UNIVERSES)[number]; worldProgress: GameSave["worldProgress"][UniverseId]; distanceKm: string; claimQuest: () => void }) {
-  return <div className="screen secondary-screen"><div className="section-heading"><p className="eyebrow"><span /> Chroniques du Grand Pas</p><h1>Vos pas écrivent<br /><em>sept histoires.</em></h1><p>Quêtes, rencontres et décisions restent liées à leur monde d’origine.</p></div><div className="stat-trio"><div><strong>{formatSteps(save.totalSteps)}</strong><small>pas parcourus</small></div><div><strong>{distanceKm} km</strong><small>à travers les mondes</small></div><div><strong>{save.resolvedEncounters.length}</strong><small>rencontres vécues</small></div></div><article className="quest-card"><span className="quest-mark">{activeUniverse.encounters[0].icon}</span><div><small>QUÊTE · {activeUniverse.name}</small><h2>{activeUniverse.questTitle}</h2><p>{activeUniverse.questText}</p><div className="thin-progress" role="progressbar" aria-label={`Progression de la quête ${activeUniverse.questTitle}`} aria-valuemin={0} aria-valuemax={activeUniverse.questGoal} aria-valuenow={Math.min(worldProgress.dailySteps, activeUniverse.questGoal)}><span style={{ width: `${clamp(worldProgress.dailySteps / activeUniverse.questGoal, 0, 1) * 100}%` }} /></div><span>{formatSteps(Math.min(worldProgress.dailySteps, activeUniverse.questGoal))} / {formatSteps(activeUniverse.questGoal)} pas aujourd’hui</span></div><button disabled={worldProgress.dailySteps < activeUniverse.questGoal || worldProgress.claimedQuest} onClick={claimQuest}>{worldProgress.claimedQuest ? "Reçu" : worldProgress.dailySteps >= activeUniverse.questGoal ? "Recevoir" : `+${10 + activeUniverse.order * 2} ❧`}</button></article><h2 className="subheading">Souvenirs récents</h2><div className="memory-list">{save.journal.length === 0 ? <article className="empty-memory"><span>◇</span><div><small>LE CARNET ATTEND</small><h3>La prochaine rencontre écrira cette page</h3><p>Marchez dans l’univers de votre choix pour croiser ses habitants.</p></div></article> : null}{save.journal.slice(0, 8).map((entry) => { const encounter = encounterById(entry.encounterId); if (!encounter) return null; const universe = UNIVERSE_BY_ID[entry.universeId]; return <article key={`${entry.encounterId}-${entry.resolvedAt}`}><span>{encounter.icon}</span><div><small>{universe.name}</small><h3>{encounter.title}</h3><p>« {entry.choice} »</p></div></article>; })}</div></div>;
-}
-
-function RefugeScreen({ save, progress, improve }: { save: GameSave; progress: RefugeProgress; improve: (kind: "refuge" | "observatory") => void }) {
-  const openCount = unlockedCount(save);
-  const refugeCost = 40 * progress.refugeLevel;
-  const observatoryCost = 12 * (progress.observatoryLevel + 1);
-  const refugeComplete = progress.refugeLevel >= 7;
-  const observatoryComplete = progress.observatoryLevel >= 3;
-  return <div className="screen secondary-screen"><div className="section-heading"><p className="eyebrow"><span /> Carrefour des mondes</p><h1>Un refuge entre<br /><em>tous les horizons.</em></h1><p>Les souvenirs de chaque univers transforment désormais votre havre.</p></div><section className={`refuge-scene refuge-level-${progress.refugeLevel}`} aria-label={`Refuge interdimensionnel, niveau ${progress.refugeLevel}`}><div className="portal-ring" /><div className="cabin"><i /><b>Le Nid des Brèches</b></div><div className="world-orbs" aria-hidden="true">{UNIVERSES.slice(0, openCount).map((universe) => <i key={universe.id} style={{ background: universe.accent }} />)}</div><Image src="/assets/elyra-avatar.png" alt="Votre exploratrice devant le refuge" width={1254} height={1254} sizes="95px" /></section><div className="collection-panel"><small>COLLECTION D’HORIZONS</small><strong>{openCount} / {UNIVERSES.length} mondes reliés</strong><div role="list" aria-label="Mondes de la collection">{UNIVERSES.map((universe) => { const open = isUniverseUnlocked(save, universe.id); return <span role="listitem" aria-label={`${universe.name} : ${open ? "relié" : "à découvrir"}`} className={open ? "open" : ""} key={universe.id} title={universe.name} style={{ "--orb": universe.accent } as React.CSSProperties} />; })}</div></div><div className="upgrade-list"><article><span aria-hidden="true">⌂</span><div><small>NIVEAU {progress.refugeLevel} / 7</small><h2>Le Nid des Brèches</h2><p>Chaque amélioration agrandit le refuge et stabilise ses souvenirs.</p></div><button disabled={refugeComplete || save.leaves < refugeCost} aria-label={refugeComplete ? "Le Nid des Brèches est au niveau maximum" : `Améliorer le refuge pour ${refugeCost} feuilles`} onClick={() => improve("refuge")}>{refugeComplete ? "Complet" : `${refugeCost} ❧`}</button></article><article><span aria-hidden="true">◈</span><div><small>NIVEAU {progress.observatoryLevel} / 3</small><h2>Observatoire des horizons</h2><p>Chaque niveau dévoile davantage de routes et de chroniques.</p></div><button disabled={observatoryComplete || save.sparks < observatoryCost} aria-label={observatoryComplete ? "L’Observatoire est au niveau maximum" : `Améliorer l’observatoire pour ${observatoryCost} éclats`} onClick={() => improve("observatory")}>{observatoryComplete ? "Complet" : `${observatoryCost} ✦`}</button></article></div><p className="kind-note"><Icon name="heart" /> Élyra respecte vos journées de repos. Aucun monde ne disparaît si vous faites une pause.</p></div>;
-}
-
-function AtlasModal({ save, close, chooseUniverse }: { save: GameSave; close: () => void; chooseUniverse: (id: UniverseId) => void }) {
-  return <div className="modal-backdrop atlas-backdrop"><button className="modal-dismiss" aria-label="Fermer l’atlas" onClick={close} /><section className="sheet atlas-sheet" role="dialog" aria-modal="true" aria-labelledby="atlas-title"><button className="close-button" aria-label="Fermer" onClick={close}>×</button><span className="sheet-emblem"><Icon name="worlds" /></span><h2 id="atlas-title">Changer d’univers</h2><p>Votre progression reste indépendante dans chaque monde.</p><div className="atlas-list">{UNIVERSES.map((universe) => <button key={universe.id} disabled={!isUniverseUnlocked(save, universe.id)} className={save.activeUniverseId === universe.id ? "active" : ""} aria-pressed={save.activeUniverseId === universe.id} onClick={() => chooseUniverse(universe.id)}><span style={{ backgroundImage: `url(${universe.image})` }} /><b>{universe.name}<small>{isUniverseUnlocked(save, universe.id) ? universe.genre : `${formatSteps(universe.unlockAt)} pas requis`}</small></b><i>{isUniverseUnlocked(save, universe.id) ? "›" : <Icon name="lock" />}</i></button>)}</div></section></div>;
-}
-
-function SettingsModal({ save, sensorMode, activeUniverseName, close, resetAdventure }: { save: GameSave; sensorMode: SensorMode; activeUniverseName: string; close: () => void; resetAdventure: () => void }) {
-  return <div className="modal-backdrop"><button className="modal-dismiss" aria-label="Fermer les réglages" onClick={close} /><section className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title"><button className="close-button" aria-label="Fermer" onClick={close}>×</button><span className="sheet-emblem">❧</span><h2 id="settings-title">Votre Grand Pas</h2><p>Sauvegarde V2 locale, migration automatique de la première aventure.</p><div className="setting-row"><span>Univers actif</span><strong>{activeUniverseName}</strong></div><div className="setting-row"><span>Source des pas</span><strong>{sensorMode === "motion" ? "Mouvement · direct" : sensorMode === "demo" ? "Découverte · simulé" : "Non connectée"}</strong></div><div className="setting-row"><span>Pas cumulés</span><strong>{formatSteps(save.totalSteps)}</strong></div><div className="setting-row"><span>Données santé</span><strong>Restent locales</strong></div><p className="technical-note">L’édition web anime les mondes lorsque la page reste ouverte. Le futur paquet mobile utilisera HealthKit et Health Connect pour réconcilier les pas écran éteint.</p><button className="danger-link" onClick={resetAdventure}>Réinitialiser l’aventure</button></section></div>;
-}
-
-function EncounterModal({ encounterId, pendingCount, chooseEncounter, postponeEncounter }: { encounterId: string; pendingCount: number; chooseEncounter: (choice: string) => void; postponeEncounter: () => void }) {
-  const encounter = encounterById(encounterId);
-  if (!encounter) return null;
-  const universe = UNIVERSE_BY_ID[encounter.universeId];
-  return <div className="modal-backdrop encounter-backdrop"><section className="sheet encounter-sheet" role="dialog" aria-modal="true" aria-labelledby="encounter-title"><span className="encounter-world" style={{ backgroundImage: `url(${universe.image})` }} /><span className="encounter-glow">{encounter.icon}</span><small>RENCONTRE · {universe.name}</small><h2 id="encounter-title">{encounter.title}</h2><p>{encounter.text}</p><div className="choice-list">{encounter.choices.map((choice) => <button key={choice} onClick={() => chooseEncounter(choice)}>{choice}<span>›</span></button>)}</div><button className="later-button" onClick={postponeEncounter}>Garder pour plus tard</button>{pendingCount > 1 && <small className="queue-count">+{pendingCount - 1} rencontre(s) en attente</small>}</section></div>;
 }
