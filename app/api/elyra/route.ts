@@ -5,6 +5,7 @@ import { change, digest, token, Problem } from "./storage";
 
 import { type Form, check, code, counter, badRequest, nickname } from "./input";
 import { guild } from "./guild";
+import { worldwide } from "./worldwide";
 type Team = {
   goal: number;
   discovery: boolean;
@@ -133,11 +134,13 @@ export async function POST(request: Request) {
   const headers = { "cache-control": "private, no-store" };
   try {
     const body = await parse(request);
-    const value = await (String(body.action).startsWith("guild")
-      ? guild(body)
-      : ["read", "push", "create", "delete"].includes(String(body.action))
-        ? cloud(body)
-        : expedition(body));
+    const value = await (String(body.action).startsWith("world")
+      ? worldwide(body)
+      : String(body.action).startsWith("guild")
+        ? guild(body)
+        : ["read", "push", "create", "delete"].includes(String(body.action))
+          ? cloud(body)
+          : expedition(body));
     return Response.json(value, { headers });
   } catch (error) {
     const problem =

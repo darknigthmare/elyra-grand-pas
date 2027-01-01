@@ -2197,6 +2197,11 @@ dialog[data-page="film"] .sheet {
   }
 }
 dialog:is(
+  [data-page="field"],
+  [data-page="codex"],
+  [data-page="global"],
+  [data-page="wardrobe"],
+  [data-page="hamlets"],
   [data-page="explore"],
   [data-page="dungeon"],
   [data-page="guild"],
@@ -2212,7 +2217,14 @@ dialog:is(
 dialog:is([data-page="explore"], [data-page="dungeon"]) {
   --panel-width: 920px;
 }
-dialog:is([data-page="guild"], [data-page="raid"]) {
+dialog[data-page="wardrobe"] {
+  --panel-width: 580px;
+}
+dialog[data-page="global"],
+dialog[data-page="field"] {
+  --panel-width: 640px;
+}
+dialog:is([data-page="guild"], [data-page="raid"], [data-page="hamlets"]) {
   --panel-width: 780px;
 }
 .voice-ctl {

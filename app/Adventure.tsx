@@ -18,6 +18,7 @@ import { UNIVERSES, UNIVERSE_BY_ID, type UniverseId } from "./gameData";
 import { artwork, fmt, Reward } from "./Art";
 import { playCue } from "./soundscape";
 import type { GameSave } from "./gameEngine";
+import { DressedSprite } from "./DressedSprite";
 import {
   accompany,
   activeCompanion,
@@ -351,7 +352,7 @@ function mosaic(grid: string, light: string, shadow: string) {
   return "data:image/svg+xml," + encodeURIComponent(svg);
 }
 
-const sprites = Object.fromEntries(
+export const sprites = Object.fromEntries(
   UNIVERSES.map(({ id }) => {
     const g = guardians[id];
     const draw = (sprite: string) => mosaic(sprite, g.color, g.shade);
@@ -398,7 +399,7 @@ export function TravelerStyle({ save }: { save: GameSave }) {
           <Familiar id={friend} rank={rankOf(save.rpg.bonds[friend])} />
         </div>
       )}
-      {skin && (
+      {skin && !save.wardrobe.hat && (
         <i className={s.crown} style={{ ...icon(sprites[skin].skin), ...tint(guardians[skin].color) }} />
       )}
       {weapon && <i className={s.blade} style={icon(sprites[weapon].weapon)} />}
@@ -496,7 +497,7 @@ function Wardrobe({ save, commit }: Party) {
       >
         <div className={s.preview}>
           <TravelerStyle save={save} />
-          <div className="sprite" />
+          <DressedSprite wardrobe={save.wardrobe} />
         </div>
         <div className={s.summary}>
           <span>

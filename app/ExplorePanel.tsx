@@ -41,7 +41,7 @@ import {
 } from "./explore";
 import styles from "./explore.module.css";
 
-const stories = [
+export const stories = [
   [
     "Les fougères frémissent. Quelqu’un vient de passer.",
     "Une luciole vous confie le chemin du retour.",

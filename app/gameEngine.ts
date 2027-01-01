@@ -6,6 +6,9 @@ import {
   type Universe,
   type UniverseId,
 } from "./gameData";
+import { normalizeWilds, tickWilds, type Wilds } from "./wilds";
+import { normalizeHamlets, type Hamlets } from "./hamlets";
+import { normalizeWardrobe, type Wardrobe } from "./wardrobe";
 import { normalizeWorkshop, tickWorkshop, type Workshop } from "./forge";
 import { normalizeExploration, type Exploration } from "./explore";
 import { normalizeEcho, tickEcho, type Echo } from "./echo";
@@ -71,6 +74,9 @@ export type GameSave = {
   workshop: Workshop;
   exploration: Exploration;
   echo: Echo;
+  hamlets: Hamlets;
+  wardrobe: Wardrobe;
+  wilds: Wilds;
 };
 
 type LegacySave = {
@@ -178,6 +184,7 @@ function emptyWorldProgress(): Record<UniverseId, WorldProgress> {
 }
 
 export function createDefaultSave(dateKey = localDateKey()): GameSave {
+  const worldProgress = emptyWorldProgress();
   return {
     schemaVersion: 2,
     dateKey,
@@ -194,7 +201,10 @@ export function createDefaultSave(dateKey = localDateKey()): GameSave {
     aura: null,
     ending: null,
     activeUniverseId: "vallee-elyra",
-    worldProgress: emptyWorldProgress(),
+    worldProgress,
+    wilds: normalizeWilds(undefined, { totalSteps: 0, worldProgress, dateKey }),
+    wardrobe: normalizeWardrobe(undefined, 0),
+    hamlets: normalizeHamlets(undefined, dateKey),
     resolvedEncounters: [],
     pendingEncounters: [],
     journal: [],
@@ -223,6 +233,7 @@ export function migrateLegacySave(raw: LegacySave, dateKey = localDateKey()): Ga
   save.workshop = normalizeWorkshop(undefined, save);
   save.exploration = normalizeExploration(undefined, save);
   save.rpg = normalizeRpg(undefined, save);
+  save.wilds = normalizeWilds(undefined, save);
   return reconcileEncounterState(save);
 }
 
@@ -311,6 +322,9 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
     village: villageSave(),
     season: seasonSave(value.season, savedDateKey),
     movies: seenMovies(value.movies),
+    wilds: normalizeWilds(value.wilds, { totalSteps, worldProgress, dateKey: savedDateKey }),
+    hamlets: normalizeHamlets(value.hamlets, savedDateKey),
+    wardrobe: normalizeWardrobe(value.wardrobe, totalSteps),
     workshop: normalizeWorkshop(value.workshop, { totalSteps }),
     exploration: normalizeExploration(value.exploration, { totalSteps, dateKey: savedDateKey, stepsToday }),
     echo: normalizeEcho(undefined, false),
@@ -330,6 +344,7 @@ export function refreshDay(save: GameSave, dateKey = localDateKey()): GameSave {
     ...save,
     dateKey,
     season: seasonSave(save.season, dateKey),
+    hamlets: normalizeHamlets(save.hamlets, dateKey),
     exploration: normalizeExploration(save.exploration, {
       totalSteps: save.totalSteps,
       dateKey,
@@ -453,7 +468,7 @@ export function addStepsToSave(
     },
   });
   const updated = tickRpg(awardCompletion(save, next, universe), safeAmount);
-  return tickEcho(tickWorkshop(updated, safeAmount), safeAmount);
+  return tickWilds(tickEcho(tickWorkshop(updated, safeAmount), safeAmount), safeAmount);
 }
 
 export function selectUniverse(save: GameSave, universeId: UniverseId): GameSave {

@@ -3,6 +3,15 @@ import { normalizeSave, STORAGE_KEY_V2, type GameSave } from "./gameEngine";
 import { parseGame } from "./saveGame";
 import type { CloudSnapshot, TeamView } from "./onlineModel";
 import { maxSteps, type GuildView, type Upgrade, type Attack } from "./guildModel";
+import {
+  countWorld,
+  worldMonth,
+  worldLimit,
+  total,
+  type WorldView,
+  type WorldSeat,
+  type Tally,
+} from "./worldwide";
 import { embeddedArt } from "./Art";
 
 const guildKey = "elyra-guild-v1";
@@ -58,7 +67,7 @@ export function useLink() {
 export function useSeat() {
   return useEntry<Seat>(teamKey);
 }
-function write(key: string, data: Link | Seat | GuildSeat | null) {
+function write(key: string, data: Link | Seat | GuildSeat | WorldSeat | null) {
   try {
     if (data === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(data));
@@ -178,6 +187,16 @@ export async function deleteCloud() {
 
 // This counter only receives newly accepted deltas. Cloud, reset and import never call it.
 export function recordExpedition(motion: number, demo: number) {
+  const world = getWorld();
+  if (world) {
+    const next = countWorld(world, motion, demo);
+    if (next !== world)
+      try {
+        write(worldKey, next);
+      } catch {
+        /* Leave the walk uninterrupted. */
+      }
+  }
   const guild = getGuild();
   if (guild && !guild.disabled && (motion || (demo && guild.guild.discovery))) {
     try {
@@ -328,6 +347,9 @@ export function useOnline(save: GameSave, loaded: boolean) {
           /* Keep the local copy. Conflicts pause all sends. */
         });
     }
+    const world = getWorld();
+    if (world && (world.leaving || total(world) > world.received || world.view.month !== worldMonth()))
+      void syncWorld().catch(() => {});
     const guild = getGuild();
     if (guild && !guild.disabled) {
       const mine = guild.guild.members.find((m) => m.mine);
@@ -353,4 +375,100 @@ export function useOnline(save: GameSave, loaded: boolean) {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [loaded]);
+}
+const worldKey = "elyra-world-v1";
+
+function validWorld(seat: WorldSeat | null) {
+  return seat &&
+    /^[0-9A-F]{32}$/.test(seat.member) &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(seat.view?.month) &&
+    [
+      seat.motion,
+      seat.demo,
+      seat.received,
+      seat.view.motion,
+      seat.view.demo,
+      seat.view.revision,
+      seat.view.participants,
+    ].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    typeof seat.discovery === "boolean" &&
+    typeof seat.leaving === "boolean" &&
+    total(seat) <= worldLimit
+    ? seat
+    : null;
+}
+function getWorld() {
+  return validWorld(record<WorldSeat>(read(worldKey)));
+}
+export function useWorldSeat() {
+  return validWorld(useEntry<WorldSeat>(worldKey));
+}
+
+export async function joinWorld(month: string, discovery: boolean) {
+  checkStorage();
+  if (getWorld()) throw Error("Vous participez déjà à une expédition mondiale.");
+  const { member, view } = await request<{ view: WorldView; member: string }>({
+    action: "worldJoin",
+    month,
+    discovery,
+  });
+  if (!getWorld())
+    write(worldKey, {
+      member,
+      view,
+      discovery,
+      leaving: false,
+      motion: 0,
+      demo: 0,
+      received: 0,
+      updated: Date.now(),
+    });
+  else await request({ action: "worldLeave", month, member });
+}
+export async function syncWorld(): Promise<WorldView> {
+  const before = getWorld();
+  if (!before) return request<WorldView>({ action: "worldRead" });
+  const {
+    member,
+    view: { month },
+    motion,
+    demo,
+  } = before;
+  try {
+    if (before.leaving) {
+      const result = await request<WorldView>({ action: "worldLeave", member, month });
+      if (getWorld()?.member === member) write(worldKey, null);
+      return result;
+    }
+    const result = await request<Tally & { view: WorldView }>({
+      action: "worldSync",
+      member,
+      month,
+      motion,
+      demo,
+    });
+    const current = getWorld();
+    if (current?.member === member && !current.leaving && result.view.revision >= current.view.revision) {
+      write(worldKey, {
+        ...current,
+        received: total(result),
+        motion: Math.max(current.motion, result.motion),
+        demo: Math.max(current.demo, result.demo),
+        view: result.view,
+        updated: Date.now(),
+      });
+    }
+    return result.view;
+  } catch (error) {
+    if (error instanceof RemoteError && [403, 409].includes(error.status)) {
+      if (getWorld()?.member === member) write(worldKey, null);
+      return request<WorldView>({ action: "worldRead" });
+    }
+    throw error;
+  }
+}
+export async function leaveWorld() {
+  const seat = getWorld();
+  if (seat) write(worldKey, { ...seat, leaving: true });
+  return syncWorld();
 }

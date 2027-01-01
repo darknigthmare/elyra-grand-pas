@@ -24,3 +24,9 @@ export function cameraFrame(from: number, to: number, elapsed: number, interval:
   const fraction = Math.min(1, Math.max(0, elapsed / Math.max(1, interval)));
   return fraction === 1 ? to : from + (to - from) * fraction;
 }
+// A smooth approach over the final 120 steps, with no change of scroll speed.
+export function approachZoom(distance: number, enabled: boolean) {
+  if (!enabled || !Number.isFinite(distance) || distance < 0) return 1;
+  const t = Math.max(0, 1 - distance / 120);
+  return 1 + 0.115 * t * t * (3 - 2 * t);
+}

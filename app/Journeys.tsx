@@ -1,5 +1,12 @@
 import { useState, type CSSProperties } from "react";
+import { available, pendingEvents, speciesCount } from "./wilds";
+import { errand } from "./hamlets";
 import {
+  Telescope,
+  BookMarked,
+  Earth,
+  Shirt,
+  Store,
   Map as Islands,
   DoorOpen,
   Waypoints,
@@ -70,7 +77,22 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
     season = seasons[current],
     won = save.season.awards.includes(save.season.period);
   const companion = activeCompanion(save);
+  const spotted = save.wilds.regions.reduce((a, h) => a + speciesCount(h), 0);
+  const waiting = save.wilds.regions.reduce(
+    (a, h, i) => a + pendingEvents(h) + Number(available(save, i) >= 0),
+    0,
+  );
+  const delivery = UNIVERSES.some((_, w) => errand(save, w).ready);
   const cards = [
+    [
+      "field",
+      "Carnet de terrain",
+      waiting ? "Découvertes à consulter" : spotted + " / 21 espèces",
+      Telescope,
+      0,
+    ],
+    ["hamlets", "Villages", delivery ? "Livraison prête" : "Les places habitées", Store, 1],
+    ["codex", "Encyclopédie", "Faune, objets et récits", BookMarked, 5],
     [
       "explore",
       "Îles libres",
@@ -99,6 +121,7 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
       PawPrint,
       0,
     ],
+    ["wardrobe", "Vestiaire", "Tenues et coiffes", Shirt, 2],
     ["boss", "Gardiens", save.rpg.victories.length + " / 7 vaincus", Swords, 3],
     ["gear", "Arsenal", save.rpg.victories.length * 3 + " / 21 reliques", Shield, 1],
     ["craft", "Atelier", "Forge et alchimie", Anvil, 4],
@@ -108,6 +131,7 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
     ["coop", "Expéditions", "Marcher entre amis", Users, 4],
     ["guild", "Guilde", "Refuge partagé", Castle, 1],
     ["raid", "Raids", "Combats de colosses", Skull, 3],
+    ["global", "Expédition mondiale", "La marche du mois", Earth, 6],
     ["cloud", "Sauvegarde cloud", "Retrouver sa partie", Cloud, 2],
   ] as const;
   return (
@@ -147,7 +171,7 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
         <div className={styles.group} key={title}>
           <h2>{title}</h2>
           <div className={styles.tiles}>
-            {cards.slice([0, 3, 9][i], [3, 9, cards.length][i]).map(([kind, title, detail, Icon, idx]) => (
+            {cards.slice([0, 6, 13][i], [6, 13, cards.length][i]).map(([kind, title, detail, Icon, idx]) => (
               <button
                 key={kind}
                 aria-label={title}

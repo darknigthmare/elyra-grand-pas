@@ -15,6 +15,12 @@ Utilisez **Pause** et **Reprendre** pour interrompre ou relancer la marche. La c
 
 Dans la Vallée d’Élyra, vous rencontrez Lume à 2 000 pas, puis Milo à 2 350. Si vous préférez lire au calme, retrouvez les rencontres en attente dans **Journal**. À 2 400 pas sur cette route, vos deux réponses vous valent la première trace.
 
+### Observer la vie du sentier
+
+Dans **Voyage**, le bouton près de l’appareil photo ouvre le **Carnet de terrain**. Dans chaque monde, les trois espèces locales se laissent approcher à 90, 450 et 1 200 pas sur place. À l’arrêt, choisissez **Observer** pour ajouter l’animal à l’encyclopédie. Vous pouvez revenir plus tard. Les pistes et les imprévus restent inscrits dans leur région.
+
+La caméra se rapproche sur les 120 derniers pas avant une rencontre. **Réglages → Caméra dynamique** désactive le zoom indépendamment du défilement. **Économie de batterie** réduit le nombre de dessins de la scène, fige les effets ambiants et suspend les zooms. Le compteur, les sauvegardes et les seuils restent identiques. Les préférences d’affichage restent propres à l’appareil.
+
 ## Du sentier à la Porte de l’Aube
 
 - **Mondes** ouvre l’atlas. Parcourez les aperçus avec les flèches ou les miniatures. Les seuils d’ouverture dépendent du total des pas. Seule la route choisie avance. Chaque monde possède vingt compositions à quatre plans. Le sol suit les pas, les reliefs lointains se déplacent plus lentement et les objets proches passent plus vite. Le décor continue de défiler après l’arrivée.
@@ -24,6 +30,11 @@ Dans la Vallée d’Élyra, vous rencontrez Lume à 2 000 pas, puis Milo à 2 35
 Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refuge** ou le **Journal**. Vous choisissez l’une des deux fins pour cette partie. Vous pouvez ensuite la relire et continuer à explorer.
 
 ## Aventures
+
+- Le [**Carnet de terrain**](docs/NATURE.md) réunit les 21 espèces et 21 imprévus. À chaque imprévu, choisissez entre protéger un habitat et étudier ses phénomènes. Les décisions changent le décor. Le compagnon actif signale les découvertes, conseille une action et indique une prochaine piste.
+- L’**Encyclopédie** contient 84 fiches. Cherchez une espèce, une relique ou un fragment d’île par nom, par thème et par monde. Une fiche inconnue donne un indice.
+- Les [**Villages**](docs/VILLAGES.md) vivent au rythme de l’heure locale. Prenez un colis auprès d’un habitant, marchez dans son monde et retrouvez le destinataire avant minuit. Après trois livraisons, la place se pare de fleurs et de fanions.
+- Le [**Vestiaire**](docs/VESTIAIRE.md) permet d’essayer et de combiner 24 pièces. Les 108 tenues initiales deviennent 1 296 combinaisons à 25 600 pas. Votre choix apparaît sur le sentier, sur le portrait et dans les cartes postales.
 
 - **Îles libres** ouvre une carte isométrique par monde. Marchez pour débloquer les cristaux, puis touchez les cases ou utilisez le clavier pour les rejoindre. Les déplacements sur la carte ne créent aucun pas. Les sept arches cachent 21 fragments de récit.
 - **Donjon** renouvelle chaque lundi ses trois étages à énigmes. Les coffres se gagnent en jouant. Le premier étage est accessible tout de suite, les suivants après 300 et 900 pas cette semaine. Voir le [guide des cartes](docs/EXPLORATION.md).
@@ -37,6 +48,8 @@ Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refug
 - **Cinématiques** permet de revoir les trois scènes de chaque chapitre accessible. Vous pouvez avancer à votre rythme, mettre en pause ou passer une scène. Réduire les animations dans les réglages désactive le démarrage automatique à l’entrée dans un monde.
 
 ## Jouer à plusieurs et changer d’appareil
+
+L’[**Expédition mondiale**](docs/EXPEDITION_MONDIALE.md) rassemble tous les volontaires du même serveur web autour de 2, 3 ou 5 millions de pas par mois. La participation est facultative et se renouvelle chaque mois UTC. Seuls les nouveaux pas comptent après inscription. Les pas de découverte demandent un accord distinct. Chaque palier révèle une page de l’histoire commune.
 
 Dans **Aventures → Guilde**, fondez un refuge à partager avec onze autres voyageurs au maximum. Vos pas alimentent le Grand foyer et l’Observatoire. Dans **Raids**, préparez une attaque en duo contre Aldor, Ourka et Vesper. Un entraînement avec Mousse est disponible hors ligne. Voir les [règles de guilde, d’invitation et de départ](docs/GUILDES.md).
 
@@ -113,6 +126,8 @@ La [recette des aventures](docs/RECETTE_AVENTURES.md) détaille les essais hors 
 
 La [recette de la traversée](docs/RECETTE_TRAVERSEE.md) donne les mesures de parallaxe et les vérifications des îles, de la seconde campagne, de la narration et des raids.
 
+La [recette Nature et villages](docs/RECETTE_NATURE.md) détaille les mesures du mode économie, les seuils d’observation, la migration et l’essai de l’expédition mondiale.
+
 ## Architecture du jeu
 
 - `app/gameData.ts` et `app/chronicles.ts` définissent les mondes, les quêtes, les rencontres et leurs suites.
@@ -124,4 +139,7 @@ La [recette de la traversée](docs/RECETTE_TRAVERSEE.md) donne les mesures de pa
 - `app/expansion.ts`, `app/Journeys.tsx`, `app/Seasonscape.tsx` et `app/Films.tsx` portent les cycles, les brèches, les terrasses et les scènes de chapitre.
 - `app/rpg.ts` et `app/Adventure.tsx` gèrent les compagnons, les gardiens et les reliques.
 - `app/api/elyra/` et `app/onlineClient.ts` assurent le partage de progression. `native/` contient les projets mobiles et `app/health.ts` rapproche les totaux de pas.
+- `app/wilds.ts`, `app/WildArt.tsx` et `app/FieldGuide.tsx` portent la faune, les biomes, les décisions des compagnons et l’encyclopédie.
+- `app/hamlets.ts` et `app/HamletPanel.tsx` gèrent les villages. `app/wardrobe.ts` et `app/DressedSprite.tsx` gèrent les apparences.
+- `app/worldwide.ts`, `app/GlobalExpedition.tsx` et `app/api/elyra/worldwide.ts` portent l’expédition mensuelle.
 - `app/registerOffline.ts` et `public/sw.js` préparent le jeu hors connexion.

@@ -1,5 +1,10 @@
 "use client";
 
+import { HeroPortrait } from "./DressedSprite";
+import { available, companionAdvice, pendingEvents, sightings } from "./wilds";
+import { errand } from "./hamlets";
+import { TrailButton } from "./FieldGuide";
+import { approachZoom } from "./routeCamera";
 import { echoStage } from "./echo";
 import type { SkyWeather } from "./weather";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -93,6 +98,18 @@ export function GrandPasGameV2() {
   const twilight = phase === "dusk" || phase === "night";
   const [mix, updateMix] = useState<SoundMix>({ music: 0.45, ambience: 0.55, effects: 0.65 });
   const [quiet, setQuiet] = useState(false);
+  const [eco, setEco] = useState(false);
+  const [zoom, setZoom] = useState(true);
+  function toggleDisplay(key: "eco" | "zoom") {
+    const value = key === "eco" ? !eco : !zoom;
+    if (key === "eco") setEco(value);
+    else setZoom(value);
+    try {
+      window.localStorage.setItem("elyra-" + key, String(value));
+    } catch {
+      /* session only */
+    }
+  }
   const [immersive, expand] = useState(false);
   const [sequence, setSequence] = useState(0);
   const [toast, notify] = useState("");
@@ -110,6 +127,19 @@ export function GrandPasGameV2() {
   const destination = route?.story[0] ?? world.landmark;
   const remaining = route?.remaining ?? Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
   const finished = p.steps >= world.routeGoal;
+  const lensDistance =
+    overlay?.kind === "encounter" || overlay?.kind === "field"
+      ? 0
+      : route
+        ? route.path.sealed
+          ? Infinity
+          : remaining
+        : next
+          ? remaining
+          : Infinity;
+  const discoveries = save.wilds.regions.some(
+    (h, i) => pendingEvents(h) || available(save, i) >= 0 || errand(save, i).ready,
+  );
   const questReady = p.dailySteps >= world.questGoal && !p.claimedQuest;
 
   function commit(value: GameSave, reset = false) {
@@ -147,6 +177,8 @@ export function GrandPasGameV2() {
       setQuiet(reduced);
       setHour(new Date().getHours());
       try {
+        setEco(localStorage.getItem("elyra-eco") === "true");
+        setZoom(localStorage.getItem("elyra-zoom") !== "false");
         const sky = localStorage.getItem("elyra-sky");
         if (sky && Object.hasOwn(phases, sky)) setLightMode(sky as LightMode);
         else if (!sky && localStorage.getItem("elyra-twilight") === "true") setLightMode("dusk");
@@ -295,6 +327,11 @@ export function GrandPasGameV2() {
     const newFriend = encounterById(
       after.pendingEncounters.find((id) => !prev.pendingEncounters.includes(id)),
     );
+    const indexWorld = world.order - 1;
+    const visitor = sightings.some(
+      (t) => prev.worldProgress[world.id].steps < t && after.worldProgress[world.id].steps >= t,
+    );
+    const surprise = after.wilds.regions[indexWorld].offered > prev.wilds.regions[indexWorld].offered;
     if (prev.echo.active && echoStage(prev).remaining > 0 && echoStage(after).remaining === 0) {
       playCue("unlock");
       if (source === "demo") {
@@ -313,6 +350,9 @@ export function GrandPasGameV2() {
         play(false);
         showRoute(world);
       } else notify("Destination atteinte · " + world.landmark);
+    } else if (errand(after, indexWorld).ready && !errand(prev, indexWorld).ready) {
+      notify("Livraison prête · Retrouvez les habitants au village.");
+      playCue("star");
     } else if (unlockedCount(after) > unlockedCount(prev)) {
       playCue("unlock");
       notify("Nouveau monde ouvert · " + UNIVERSES[unlockedCount(after) - 1].name);
@@ -322,6 +362,13 @@ export function GrandPasGameV2() {
       );
       playCue("reward");
       notify(world.milestones[index] + " · Niveau " + travelerLevel(after));
+    } else if (visitor || surprise) {
+      const friend = companionAdvice(after, indexWorld);
+      const message = visitor
+        ? "Une nouvelle piste dans le carnet de terrain."
+        : "Un imprévu vous attend dans le carnet de terrain.";
+      notify(friend ? friend.name + " · " + friend.text : message);
+      playCue("star");
     } else playCue("step");
   }
 
@@ -401,7 +448,7 @@ export function GrandPasGameV2() {
       if (sound) setAmbience(id);
     }
     navigate("voyage");
-    if (!current.current.echo.active && !current.current.movies.includes(id) && !quiet) {
+    if (!current.current.echo.active && !current.current.movies.includes(id) && !quiet && !eco) {
       play(false);
       commit({ ...current.current, movies: [...current.current.movies, id] });
       open({ kind: "film", world: UNIVERSE_BY_ID[id] });
@@ -455,6 +502,7 @@ export function GrandPasGameV2() {
         "shell" +
         (tab === "voyage" ? " on-road" : "") +
         (quiet ? " quiet" : "") +
+        (eco ? " eco" : "") +
         (immersive ? " immersive" : "")
       }
       aria-busy={!loaded}
@@ -481,8 +529,8 @@ export function GrandPasGameV2() {
               {label}
               {((id === "journal" && (save.pendingEncounters.length > 0 || questReady)) ||
                 (id === "adventure" &&
-                  save.season.steps === 1500 &&
-                  !save.season.awards.includes(save.season.period)) ||
+                  (discoveries ||
+                    (save.season.steps === 1500 && !save.season.awards.includes(save.season.period)))) ||
                 (id === "refuge" && allDone && !save.ending)) && (
                 <i className="notice" aria-label="Nouveauté" />
               )}
@@ -528,6 +576,8 @@ export function GrandPasGameV2() {
               key={world.id + ":" + Boolean(route)}
               progress={Math.min(1, traveled / routeGoal)}
               weather={weather}
+              eco={eco}
+              zoom={approachZoom(lensDistance, zoom && !quiet && !eco)}
               echo={!!route}
               sequence={sequence}
               quiet={quiet}
@@ -612,6 +662,13 @@ export function GrandPasGameV2() {
                 <span>{twilight ? <Sun /> : <Moon />}</span>
               </button>
               <div className="scene-tools">
+                <TrailButton
+                  save={save}
+                  onField={() => {
+                    play(false);
+                    open({ kind: "field" });
+                  }}
+                />
                 <button
                   className="round"
                   aria-label="Créer une carte postale"
@@ -673,7 +730,7 @@ export function GrandPasGameV2() {
                   } as React.CSSProperties
                 }
               >
-                <span className="profile-art" />
+                <HeroPortrait wardrobe={save.wardrobe} />
                 <span className="level">Niv. {level}</span>
               </span>
               <span className="counter">
@@ -808,7 +865,7 @@ export function GrandPasGameV2() {
       )}
       {tab === "adventure" && (
         <Journeys
-          quiet={quiet || !!overlay}
+          quiet={quiet || eco || !!overlay}
           save={save}
           open={(o) => {
             play(false);
@@ -828,7 +885,7 @@ export function GrandPasGameV2() {
             open({ kind: "village" });
           }}
           save={save}
-          quiet={quiet}
+          quiet={quiet || eco}
           improve={improve}
           ending={showEnding}
           showRoute={showRoute}
@@ -841,7 +898,12 @@ export function GrandPasGameV2() {
             overlay,
             save,
             open: (page: Overlay) => {
-              if (["boss", "cloud", "health", "echo"].includes(page.kind)) play(false);
+              if (
+                ["boss", "cloud", "health", "echo", "field", "wardrobe", "hamlets", "global"].includes(
+                  page.kind,
+                )
+              )
+                play(false);
               open(page);
             },
             close,
@@ -854,6 +916,9 @@ export function GrandPasGameV2() {
             sound,
             quiet,
             toggleSound,
+            eco,
+            zoom,
+            toggleDisplay,
             twilight,
             lightMode,
             changeLight,

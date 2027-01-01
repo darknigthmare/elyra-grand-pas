@@ -24,6 +24,10 @@ import { Constellations } from "./Constellations";
 import { Postcard } from "./Postcard";
 import { Portrait, Quest } from "./Book";
 
+import { FieldGuide, Encyclopedia } from "./FieldGuide";
+import { GlobalExpedition } from "./GlobalExpedition";
+import { Hamlets } from "./HamletPanel";
+import { WardrobePanel } from "./WardrobePanel";
 import { Explore } from "./ExplorePanel";
 import { Forge } from "./WorkshopPanel";
 import { Guild } from "./Guild";
@@ -33,6 +37,8 @@ import type { SkyWeather } from "./weather";
 import { VoiceSwitch, Narrate } from "./Narration";
 
 export type Overlay =
+  | { kind: "field"; initial?: number }
+  | { kind: "codex" | "global" | "hamlets" | "wardrobe" }
   | { kind: "explore" | "dungeon" | "guild" | "raid" | "craft" | "skills" | "mounts" | "echo" }
   | { kind: "film"; world: Universe }
   | { kind: "friends" | "gear" | "boss" | "season" | "village" | "cloud" | "coop" | "health" | "sky" }
@@ -66,6 +72,9 @@ type Props = {
   quiet: boolean;
   toggleSound: () => void;
   toggleQuiet: () => void;
+  eco: boolean;
+  zoom: boolean;
+  toggleDisplay: (key: "eco" | "zoom") => void;
   answer: (e: Encounter, choice: string) => void;
   finish: (ending: Ending) => void;
 };
@@ -113,6 +122,9 @@ function SettingsPage({
   open,
   toggleSound,
   toggleQuiet,
+  eco,
+  zoom,
+  toggleDisplay,
   quiet,
   sound,
 }: Props) {
@@ -172,6 +184,23 @@ function SettingsPage({
         </div>
       )}
       <VoiceSwitch />
+      <button className="action-row" role="switch" aria-checked={eco} onClick={() => toggleDisplay("eco")}>
+        Économie de batterie
+        <i />
+      </button>
+      <small>
+        Fige le ciel et les animations décoratives, limite les mises à jour du paysage et désactive les zooms.
+        Le compteur de pas reste actif.
+      </small>
+      <button className="action-row" role="switch" aria-checked={zoom} onClick={() => toggleDisplay("zoom")}>
+        Caméra dynamique
+        <i />
+      </button>
+      <small>
+        {quiet || eco
+          ? "Zoom suspendu par vos réglages d’animation."
+          : "Rapproche la vue à l’approche d’une rencontre ou d’une bifurcation."}
+      </small>
       <button className="action-row" role="switch" aria-checked={quiet} onClick={toggleQuiet}>
         Réduire les animations
         <i />
@@ -309,24 +338,52 @@ function Content(props: Props) {
   const { overlay, save, open, close, choose, claim, demo, replaceSave, answer, finish } = props;
   const w = UNIVERSE_BY_ID[save.activeUniverseId];
   switch (overlay.kind) {
+    case "field":
+      return (
+        <FieldGuide
+          save={save}
+          initial={overlay.initial}
+          choose={choose}
+          commit={props.commit}
+          onBook={() => open({ kind: "codex" })}
+        />
+      );
+    case "codex":
+      return <Encyclopedia save={save} onField={(initial) => open({ kind: "field", initial })} />;
+    case "wardrobe":
+      return <WardrobePanel save={save} commit={props.commit} quiet={props.quiet || props.eco} />;
+    case "hamlets":
+      return (
+        <Hamlets
+          save={save}
+          commit={props.commit}
+          quiet={props.quiet || props.eco}
+          onWalk={choose}
+          onVillage={() => open({ kind: "village" })}
+        />
+      );
+    case "global":
+      return <GlobalExpedition save={save} />;
     case "explore":
     case "dungeon":
       return (
         <Explore
           section={overlay.kind}
           save={save}
-          quiet={props.quiet}
+          quiet={props.quiet || props.eco}
           commit={props.commit}
           choose={choose}
         />
       );
     case "guild":
     case "raid":
-      return <Guild section={overlay.kind} save={save} quiet={props.quiet} />;
+      return <Guild section={overlay.kind} save={save} quiet={props.quiet || props.eco} />;
     case "craft":
     case "skills":
     case "mounts":
-      return <Forge section={overlay.kind} save={save} quiet={props.quiet} commit={props.commit} />;
+      return (
+        <Forge section={overlay.kind} save={save} quiet={props.quiet || props.eco} commit={props.commit} />
+      );
     case "echo":
       return <Echoes save={save} commit={props.commit} choose={choose} close={close} />;
     case "boss":
@@ -334,9 +391,9 @@ function Content(props: Props) {
     case "gear":
       return <Adventure save={save} commit={props.commit} section={overlay.kind} />;
     case "season":
-      return <SeasonPanel {...props} key={save.season.period} />;
+      return <SeasonPanel {...props} quiet={props.quiet || props.eco} key={save.season.period} />;
     case "village":
-      return <Builder {...props} />;
+      return <Builder {...props} quiet={props.quiet || props.eco} />;
     case "coop":
     case "cloud":
       return <Online section={overlay.kind} save={save} restore={(s) => replaceSave(s, true)} />;
@@ -350,7 +407,7 @@ function Content(props: Props) {
         </>
       );
     case "film":
-      return <Film world={overlay.world} close={close} quiet={props.quiet} save={save} />;
+      return <Film world={overlay.world} close={close} quiet={props.quiet || props.eco} save={save} />;
     case "stars":
       return <Constellations {...props} />;
     case "photo":

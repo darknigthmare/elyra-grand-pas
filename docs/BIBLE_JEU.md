@@ -21,6 +21,16 @@ L’onglet **Aventures** ouvre des défis indépendants des sept traces. Les pas
 - Les sept cinématiques présentent chacune un lieu et deux personnages. Chaque plan reste environ 5,25 secondes à l’écran en lecture automatique. Si la synthèse vocale française est activée, la lecture peut prolonger le plan. Les sous-titres restent disponibles. Dans Hélios-9, le choix de suivre le signal de Nyx modifie le plan de Sagan. La galerie suit l’ouverture des mondes. Le joueur peut suspendre, avancer, passer ou revoir un chapitre.
 - Les [expéditions et sauvegardes partagées entre appareils](EN_LIGNE.md) nécessitent un serveur et un choix explicite. Le code de groupe et la clé privée sont distincts. Les [applications mobiles](MOBILE.md) embarquent la campagne locale et rattrapent au plus sept journées de marche avec autorisation. Les jours précédents font avancer la route sans alimenter la quête du jour.
 
+### Les mondes habités
+
+Le joueur doit pouvoir marcher les yeux levés. Un événement facultatif ne force jamais une réponse en mouvement. Les pas simulés sont identifiés, les imports de marche peuvent débloquer plusieurs pistes d’un coup et aucune action sur un menu ne crée de pas.
+
+- La [faune et les habitats](NATURE.md) invitent à revenir dans les sept mondes. Chaque milieu accueille trois espèces. Les imprévus surviennent après 500 à 1 500 nouveaux pas. Les études et les protections font évoluer le paysage, de l’éveil au sanctuaire. Le compagnon actif peut repérer une espèce à consigner, guider le choix et signaler une piste dans un autre monde ouvert.
+- Les 84 fiches de l’encyclopédie recensent les animaux et les gardiens, les recettes et les reliques, les fragments d’île et les traces. Les fiches fermées montrent le chemin à suivre sans révéler la suite du récit.
+- Les [sept villages](VILLAGES.md) abritent quatorze habitants. Leurs occupations changent à l’aube, le jour, au crépuscule et la nuit. Chaque village ouvert offre un trajet quotidien de 100, 150 ou 200 pas. Il reste accessible quelle que soit l’heure de jeu.
+- Le [vestiaire](VESTIAIRE.md) change la silhouette du héros et son portrait. Les tenues sont cosmétiques et se débloquent par la distance parcourue. Les équipements de combat conservent leurs effets.
+- L’[expédition mondiale](EXPEDITION_MONDIALE.md) révèle quatre chapitres par mois. Elle se joue sur inscription, indépendamment des expéditions privées et des guildes. Aucune fin personnelle n’en dépend.
+
 ### Les chemins au-delà de la Porte
 
 Le sol avance à chaque pas accepté, même après la dernière borne et sur un fil déjà noué. Le paysage et les trois plans d’objets suivent une seule caméra. Le jeu réduit les animations sur demande et positionne immédiatement le décor après une longue marche importée. La météo réelle est facultative sur le web et sans effet sur la progression.

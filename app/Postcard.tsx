@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Frame, Moon } from "lucide-react";
 import { charts } from "./starCharts";
 import { embeddedArt } from "./Art";
+import { outfitSource } from "./DressedSprite";
+import { outfitKey } from "./wardrobe";
 import { activeCompanion, friends, rankOf } from "./rpg";
 import { Mount } from "./WorkshopPanel";
 import { mountRank, mounts } from "./forge";
@@ -176,7 +178,6 @@ function paint(
 
 export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const sprite = useRef<HTMLSpanElement>(null);
   const steed = useRef<HTMLDivElement>(null);
   const [night, setNight] = useState(twilight);
   const [frame, setFrame] = useState(true);
@@ -187,7 +188,9 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
   const allyRank = companion ? rankOf(save.rpg.bonds[companion]) : 0;
   const mount = save.workshop.mount;
   const rank = mount ? mountRank(save.workshop, mount) : 0;
-  const key = [world.id, night, frame, companion, allyRank, mount, rank, aura].join("-");
+  const key = [world.id, night, frame, companion, allyRank, mount, rank, aura, outfitKey(save.wardrobe)].join(
+    "-",
+  );
   const ready = result?.key === key;
   const url = ready ? result.url : "";
 
@@ -195,12 +198,9 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
     let live = true;
     let blobUrl = "";
     async function render() {
-      // The portable build inlines the walk cycle in the sprite stylesheet.
-      const css = getComputedStyle(sprite.current!).backgroundImage;
-      const source = css.match(/^url\(["']?(.*?)["']?\)$/)?.[1] || "/assets/elyra-walk-cycle-v2.webp";
       const [art, hero, ally, animal] = await Promise.all([
         load(world.image),
-        load(source),
+        outfitSource(save.wardrobe).then(load),
         companion ? load(companionSprite(companion)) : null,
         mount ? mountImage(steed.current) : null,
         document.fonts.ready,
@@ -232,13 +232,12 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       live = false;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [aura, companion, allyRank, mount, frame, key, night, world]);
+  }, [aura, companion, allyRank, mount, frame, key, night, world, save.wardrobe]);
 
   return (
     <>
       <div className="eyebrow">Souvenir · {world.order} / 7</div>
       <h2>Carte postale</h2>
-      <span className={"sprite " + styles.spriteSource} hidden ref={sprite} />
       {mount && (
         <div hidden ref={steed}>
           <Mount save={save} moving={false} quiet />

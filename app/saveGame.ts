@@ -74,7 +74,18 @@ export function parseGame(text: string, legacyRefuge?: unknown): GameSave {
   check(save.stepsToday <= save.totalSteps);
   // Older saves omit these sections. When present, never silently drop a
   // completed duel, an owned building or an imported step watermark.
-  for (const key of ["health", "village", "season", "rpg", "workshop", "exploration", "echo"] as const) {
+  for (const key of [
+    "health",
+    "village",
+    "season",
+    "rpg",
+    "workshop",
+    "exploration",
+    "echo",
+    "wilds",
+    "hamlets",
+    "wardrobe",
+  ] as const) {
     if (raw[key] !== undefined) check(unchanged(raw[key], save[key]));
   }
   if (raw.movies !== undefined) {
@@ -100,9 +111,12 @@ export function parseGame(text: string, legacyRefuge?: unknown): GameSave {
         raw.refuge.observatoryLevel === save.refuge.observatoryLevel,
     );
   }
-  for (const { id } of UNIVERSES) {
+  for (const { id, order, unlockAt } of UNIVERSES) {
     const world = raw.worldProgress[id];
     const progress = save.worldProgress[id];
+    const v = save.hamlets.villages[order - 1];
+    check(v.started === null || v.started <= progress.dailySteps);
+    if (save.totalSteps < unlockAt) check(!v.favors && v.started === null);
     check(record(world) && world.steps === progress.steps && world.claimedQuest === progress.claimedQuest);
     check(world.dailySteps === undefined || world.dailySteps === progress.dailySteps);
   }

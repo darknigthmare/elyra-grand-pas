@@ -25,6 +25,7 @@ import { UNIVERSE_BY_ID } from "./gameData";
 import { artwork, fmt, Pixel } from "./Art";
 import { playCue } from "./soundscape";
 import type { GameSave } from "./gameEngine";
+import { DressedSprite } from "./DressedSprite";
 import { stats } from "./rpg";
 import {
   branches,
@@ -152,7 +153,7 @@ export function Mount({ save, quiet, moving }: { save: GameSave; quiet: boolean;
   return (
     <div className={s.mounted} data-moving={!quiet && moving}>
       <div className={s.rider}>
-        <div className="sprite" />
+        <DressedSprite wardrobe={save.wardrobe} />
       </div>
       <Steed id={id} rank={mountRank(save.workshop, id)} rider moving={moving && !quiet} />
     </div>

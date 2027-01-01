@@ -7,6 +7,9 @@ import { artwork } from "./Art";
 import { Atmosphere } from "./Atmosphere";
 import type { Universe, UniverseId } from "./gameData";
 import { cameraFrame, projectTile, routeCamera, speed, wrap } from "./routeCamera";
+import { DressedSprite } from "./DressedSprite";
+import { Grove, WildAnimal } from "./WildArt";
+import { habitat, sighting } from "./wilds";
 import { Mount } from "./WorkshopPanel";
 import { isMounted } from "./forge";
 import type { SkyWeather } from "./weather";
@@ -89,7 +92,7 @@ function positionScene(root: HTMLDivElement, id: UniverseId, camera: number) {
   }
 }
 
-function atlasTile(id: UniverseId, plane: VisualPlane, slot: number) {
+function atlasTile(id: UniverseId, plane: VisualPlane, slot: number, grove: React.ReactNode) {
   const edges = rowEdges[id];
   const row = ATLAS_PLANE_ROWS[plane];
   // Inset the rows so neighboring cells never bleed through on fractional scales.
@@ -104,7 +107,9 @@ function atlasTile(id: UniverseId, plane: VisualPlane, slot: number) {
         backgroundSize: "400% " + 128000 / height + "%",
         backgroundPositionY: (y * 100) / (1280 - height) + "%",
       }}
-    />
+    >
+      {plane === "terrain" && grove}
+    </div>
   );
 }
 
@@ -120,6 +125,8 @@ export const Scenery = memo(function Scenery({
   paused = false,
   weather,
   echo = false,
+  eco,
+  zoom,
 }: {
   world: Universe;
   progress: number;
@@ -132,7 +139,13 @@ export const Scenery = memo(function Scenery({
   paused?: boolean;
   weather?: SkyWeather;
   echo?: boolean;
+  eco: boolean;
+  zoom: number;
 }) {
+  const w = world.order - 1;
+  const { tier, luminous } = habitat(save, w);
+  const animal = sighting(save, w);
+  const grove = tier > 0 && <Grove w={w} tier={tier} luminous={luminous} />;
   const ref = useRef<HTMLDivElement>(null);
   const [initialSequence] = useState(sequence);
   // The HUD can stop at a fork or a sealed path. The landscape follows every step.
@@ -141,8 +154,8 @@ export const Scenery = memo(function Scenery({
   const visual = useRef({ camera: target, lastTarget: target, time: 0 });
   const [rest, settle] = useState(sequence);
   const moving = sequence !== rest;
-  const stride = sequence !== initialSequence && !quiet;
-  const frame = stride && sequence % 2 ? 3 : 0;
+  const stride = sequence !== initialSequence && !quiet && !eco;
+  const frame = !quiet && sequence !== initialSequence && sequence % 2 ? 3 : 0;
   useLayoutEffect(() => {
     const root = ref.current!;
     const snapshot = visual.current;
@@ -160,11 +173,18 @@ export const Scenery = memo(function Scenery({
       const camera = snap ? target : cameraFrame(from, target, timestamp - now, interval);
       snapshot.camera = camera;
       positionScene(root, world.id, camera);
-      if (camera !== target) request = requestAnimationFrame(render);
+      if (camera !== target) {
+        request = eco
+          ? window.setTimeout(() => render(performance.now()), 66)
+          : requestAnimationFrame(render);
+      }
     }
     render(now);
-    return () => cancelAnimationFrame(request);
-  }, [target, world.id, goal, paused, quiet]);
+    return () => {
+      if (eco) clearTimeout(request);
+      else cancelAnimationFrame(request);
+    };
+  }, [target, world.id, goal, paused, quiet, eco]);
   useEffect(() => {
     if (!stride || paused) return;
     const finish = setTimeout(() => settle(sequence), 420);
@@ -179,12 +199,15 @@ export const Scenery = memo(function Scenery({
       data-world={world.id}
       data-echo={echo}
       data-climate={weather?.ambient}
-      data-paused={paused || quiet}
+      data-paused={paused || quiet || eco}
+      data-habitat={tier}
+      data-zoom={zoom}
       data-route-segment={Math.min(lastSegment, Math.floor(target)) + 1}
       style={
         {
-          "--floor": "76%",
-          "--rise": ground[world.id] - 76 + "%",
+          "--floor": "calc(76% - var(--lift, 0px))",
+          "--lens": zoom,
+          "--rise": "calc(" + (ground[world.id] - 76) + "% + var(--lift, 0px))",
           "--walker-x": 39 + progress * 20 + "%",
           "--walker-frame": (frame * 100) / 3 + "%",
           "--walker-swing": ((frame === 3 ? 1 : 2) * 100) / 3 + "%",
@@ -199,7 +222,7 @@ export const Scenery = memo(function Scenery({
       </div>
       {VISUAL_PLANES.map((plane) => (
         <div key={plane} className={"depth-" + plane}>
-          {(plane === "far" ? [0, 1] : slots).map((slot) => atlasTile(world.id, plane, slot))}
+          {(plane === "far" ? [0, 1] : slots).map((slot) => atlasTile(world.id, plane, slot, grove))}
         </div>
       ))}
       <div className="scene-light" />
@@ -207,8 +230,9 @@ export const Scenery = memo(function Scenery({
         weather={weather?.ambient ?? world.ambient}
         twilight={twilight}
         paused={paused}
-        quiet={quiet}
+        quiet={quiet || eco}
       />
+      {animal >= 0 && <WildAnimal key={animal} w={w} i={animal} />}
       <div className="vignette" />
       <div className={"traveler" + (aura ? " enchanted" : "")}>
         <TravelerStyle save={save} />
@@ -217,7 +241,7 @@ export const Scenery = memo(function Scenery({
           <Mount save={save} quiet={quiet} moving={moving && stride && !paused} />
         ) : (
           <div className="sprite-wrap" key={sequence}>
-            <div className={"sprite" + (stride ? " impulse" : "")} />
+            <DressedSprite wardrobe={save.wardrobe} impulse={stride} />
             {stride && <div className="boot-dust" />}
           </div>
         )}
