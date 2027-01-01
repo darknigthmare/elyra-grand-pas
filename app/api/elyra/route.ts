@@ -1,11 +1,12 @@
 import { normalizeSave } from "../../gameEngine";
 import { parseGame } from "../../saveGame";
-import { goals, type CloudSnapshot, type TeamView } from "../../onlineModel";
+import { cloudWeek, goals, type CloudSnapshot, type TeamView } from "../../onlineModel";
 import { change, digest, token, Problem } from "./storage";
 
 import { type Form, check, code, counter, badRequest, nickname } from "./input";
 import { guild } from "./guild";
 import { worldwide } from "./worldwide";
+import { titans } from "./titans";
 type Team = {
   goal: number;
   discovery: boolean;
@@ -24,7 +25,7 @@ function readSave(input: unknown) {
       throw Error();
     parseGame(JSON.stringify(input));
     // Preserve the player's calendar day. The server timezone may differ.
-    return normalizeSave(input, input.dateKey);
+    return cloudWeek(normalizeSave(input, input.dateKey));
   } catch {
     throw new Problem(400, "Sauvegarde incompatible. Aucun changement effectué.");
   }
@@ -134,13 +135,15 @@ export async function POST(request: Request) {
   const headers = { "cache-control": "private, no-store" };
   try {
     const body = await parse(request);
-    const value = await (String(body.action).startsWith("world")
-      ? worldwide(body)
-      : String(body.action).startsWith("guild")
-        ? guild(body)
-        : ["read", "push", "create", "delete"].includes(String(body.action))
-          ? cloud(body)
-          : expedition(body));
+    const value = await (String(body.action).startsWith("titan")
+      ? titans(body)
+      : String(body.action).startsWith("world")
+        ? worldwide(body)
+        : String(body.action).startsWith("guild")
+          ? guild(body)
+          : ["read", "push", "create", "delete"].includes(String(body.action))
+            ? cloud(body)
+            : expedition(body));
     return Response.json(value, { headers });
   } catch (error) {
     const problem =

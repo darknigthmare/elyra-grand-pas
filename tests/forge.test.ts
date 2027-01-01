@@ -118,7 +118,7 @@ test("mounted steps build one bond at a time and freeze battle bonuses until dep
     assert.deepEqual(duelOf(late.rpg), duelOf(active.rpg));
     assert.equal(mountRank(late.workshop, id), 2);
     s = ride(leaveBattle(late), null);
-    assert.equal(addStepsToSave(s, 4200, "demo").workshop.bond[id], 3200);
+    assert.equal(addStepsToSave(s, 4200, "demo").workshop.bond[id], 4100);
   }
   s = accompany(ride(enchant(craft(s, "echo"), "echo"), "mist"), "mousse");
   assert.equal(duelOf(takeTurn(startBattle(s, "vallee-elyra"), "assist").rpg)?.dealt, 10);
@@ -158,4 +158,23 @@ test("older saves migrate without bonuses, impossible inventory and snapshots ar
   assert.equal(invalid.bond.fern, 0);
   assert.equal(invalid.inventory.blade, 0);
   assert.equal(invalid.inventory.mail, 1);
+});
+test("each steed transforms three times, caps its bond, and preserves earlier duel snapshots", () => {
+  for (const id of mountIds) {
+    let save = ride(full(), id);
+    assert.equal(new Set(mounts[id].forms).size, 4);
+    for (const [rank, threshold] of [900, 3200, 6400].entries()) {
+      save = roundTrip(addStepsToSave(save, threshold - save.workshop.bond[id] - 1, "demo"));
+      assert.equal(mountRank(save.workshop, id), rank);
+      const battle = startBattle(save, "vallee-elyra");
+      const next = roundTrip(addStepsToSave(battle, 1, "motion"));
+      assert.equal(mountRank(next.workshop, id), rank + 1);
+      assert.deepEqual(duelOf(next.rpg), duelOf(battle.rpg));
+      save = leaveBattle(next);
+    }
+    const final = roundTrip(addStepsToSave(save, 50000, "motion"));
+    assert.equal(final.workshop.bond[id], 6400);
+    const bonus = benefits(final.workshop);
+    assert.equal(id === "fern" ? bonus.life : id === "ash" ? bonus.burst : bonus.assistHit, 8);
+  }
 });

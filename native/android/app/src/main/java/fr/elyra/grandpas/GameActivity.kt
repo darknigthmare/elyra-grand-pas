@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.view.HapticFeedbackConstants
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -90,12 +91,24 @@ class GameActivity : ComponentActivity() {
         // The interface is injected only into this packaged origin. No remote code
         // or iframe can request permissions or call the document picker.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            for (name in listOf("ElyraHealth", "ElyraExport")) {
+            for (name in listOf("ElyraHealth", "ElyraExport", "ElyraHaptics")) {
                 WebViewCompat.addWebMessageListener(web, name, setOf(origin)) { _, message, _, main, _ ->
                     if (main && web.url == game) {
                         val body = runCatching { JSONObject(message.data ?: "") }.getOrNull()
                         if (body != null) {
-                            if (name == "ElyraHealth") receive(body) else exportFile(body)
+                            when (name) {
+                                "ElyraHealth" -> receive(body)
+                                "ElyraExport" -> exportFile(body)
+                                "ElyraHaptics" -> if (web.hasWindowFocus()) {
+                                    val feedback = when (body.optString("kind")) {
+                                        "discovery" -> HapticFeedbackConstants.CLOCK_TICK
+                                        "success" -> HapticFeedbackConstants.VIRTUAL_KEY
+                                        "gate" -> HapticFeedbackConstants.LONG_PRESS
+                                        else -> null
+                                    }
+                                    if (feedback != null) web.performHapticFeedback(feedback)
+                                }
+                            }
                         }
                     }
                 }

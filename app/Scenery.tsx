@@ -8,6 +8,8 @@ import { Atmosphere } from "./Atmosphere";
 import type { Universe, UniverseId } from "./gameData";
 import { cameraFrame, projectTile, routeCamera, speed, wrap } from "./routeCamera";
 import { DressedSprite } from "./DressedSprite";
+import { ClimateSky, ClimateWay } from "./ClimateArt";
+import { SeaLayers, scrollSea } from "./SeaLayers";
 import { Grove, WildAnimal } from "./WildArt";
 import { habitat, sighting } from "./wilds";
 import { Mount } from "./WorkshopPanel";
@@ -145,12 +147,18 @@ export const Scenery = memo(function Scenery({
   const w = world.order - 1;
   const { tier, luminous } = habitat(save, w);
   const animal = sighting(save, w);
-  const grove = tier > 0 && <Grove w={w} tier={tier} luminous={luminous} />;
+  const sea = save.oreane.active;
+  const grove = (
+    <>
+      {tier > 0 && <Grove w={w} tier={tier} luminous={luminous} />}
+      <ClimateWay save={save} />
+    </>
+  );
   const ref = useRef<HTMLDivElement>(null);
   const [initialSequence] = useState(sequence);
   // The HUD can stop at a fork or a sealed path. The landscape follows every step.
-  const goal = world.routeGoal;
-  const target = routeCamera(save.worldProgress[world.id].steps, goal);
+  const goal = sea ? 2800 : world.routeGoal;
+  const target = routeCamera(sea ? save.oreane.steps : save.worldProgress[world.id].steps, goal);
   const visual = useRef({ camera: target, lastTarget: target, time: 0 });
   const [rest, settle] = useState(sequence);
   const moving = sequence !== rest;
@@ -172,7 +180,8 @@ export const Scenery = memo(function Scenery({
     function render(timestamp: number) {
       const camera = snap ? target : cameraFrame(from, target, timestamp - now, interval);
       snapshot.camera = camera;
-      positionScene(root, world.id, camera);
+      if (sea) scrollSea(root, camera);
+      else positionScene(root, world.id, camera);
       if (camera !== target) {
         request = eco
           ? window.setTimeout(() => render(performance.now()), 66)
@@ -184,7 +193,7 @@ export const Scenery = memo(function Scenery({
       if (eco) clearTimeout(request);
       else cancelAnimationFrame(request);
     };
-  }, [target, world.id, goal, paused, quiet, eco]);
+  }, [target, world.id, goal, paused, quiet, eco, sea]);
   useEffect(() => {
     if (!stride || paused) return;
     const finish = setTimeout(() => settle(sequence), 420);
@@ -196,7 +205,7 @@ export const Scenery = memo(function Scenery({
       aria-hidden="true"
       className={"scenery " + (weather?.ambient ?? world.ambient) + (twilight ? " twilight" : "")}
       data-phase={phase}
-      data-world={world.id}
+      data-world={sea ? "oreane" : world.id}
       data-echo={echo}
       data-climate={weather?.ambient}
       data-paused={paused || quiet || eco}
@@ -215,24 +224,31 @@ export const Scenery = memo(function Scenery({
         } as CSSProperties
       }
     >
-      <div className="panorama">
-        {slots.map((slot) => (
-          <div key={slot} className="vista" style={{ backgroundImage: artwork(world.image) }} />
-        ))}
-      </div>
-      {VISUAL_PLANES.map((plane) => (
-        <div key={plane} className={"depth-" + plane}>
-          {(plane === "far" ? [0, 1] : slots).map((slot) => atlasTile(world.id, plane, slot, grove))}
-        </div>
-      ))}
-      <div className="scene-light" />
-      <Atmosphere
-        weather={weather?.ambient ?? world.ambient}
-        twilight={twilight}
-        paused={paused}
-        quiet={quiet || eco}
-      />
-      {animal >= 0 && <WildAnimal key={animal} w={w} i={animal} />}
+      {sea ? (
+        <SeaLayers story={save.oreane} />
+      ) : (
+        <>
+          <div className="panorama">
+            {slots.map((slot) => (
+              <div key={slot} className="vista" style={{ backgroundImage: artwork(world.image) }} />
+            ))}
+          </div>
+          {VISUAL_PLANES.map((plane) => (
+            <div key={plane} className={"depth-" + plane}>
+              {(plane === "far" ? [0, 1] : slots).map((slot) => atlasTile(world.id, plane, slot, grove))}
+            </div>
+          ))}
+          <div className="scene-light" />
+          <Atmosphere
+            weather={weather?.ambient ?? world.ambient}
+            twilight={twilight}
+            paused={paused}
+            quiet={quiet || eco}
+          />
+          <ClimateSky save={save} phase={phase} weather={weather} quiet={paused || quiet || eco} />
+          {animal >= 0 && <WildAnimal key={animal} w={w} i={animal} />}
+        </>
+      )}
       <div className="vignette" />
       <div className={"traveler" + (aura ? " enchanted" : "")}>
         <TravelerStyle save={save} />

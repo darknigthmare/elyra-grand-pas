@@ -65,3 +65,10 @@ Le projet cible Android 9 et plus, requiert un WebView système à jour et n’a
 - Exporter puis réimporter une partie locale, enregistrer une carte PNG et vérifier que les réglages d’accès système restent propres au téléphone.
 
 Les tests TypeScript de `tests/health.test.ts` couvrent le calcul des écarts, les comptes simulés, les jours civils et les répétitions. La compilation et le test réel des autorisations, des fichiers et des capteurs nécessitent les outils et appareils de chaque plateforme.
+## Calendrier et vibrations
+
+Le [calendrier](OREANE.md) conserve jusqu’à 400 journées dans la partie locale. Les journées déjà enregistrées gardent leurs propres objectifs. Le registre de rapprochement avec la santé du téléphone reste limité à sept jours. L’export JSON inclut ces deux historiques.
+
+Dans **Réglages → Retour haptique**, activez le signal d’essai. Cette préférence, désactivée au départ, reste sur l’appareil. Un premier signal marque une rencontre ou une découverte, un deuxième une action réussie et un troisième une victoire ou un objectif. Quand plusieurs jalons sont dépassés à la fois, le jeu envoie seulement le plus fort. Il ignore les restaurations de sauvegarde et les pages masquées.
+
+Le navigateur utilise la vibration quand elle est prise en charge. L’application iOS utilise les générateurs de retour UIKit. L’application Android demande un retour tactile à la vue du jeu et respecte les réglages système. Aucun accès aux données de santé n’est requis pour les vibrations. Le navigateur ou l’appareil peut les ignorer. Vérifiez le ressenti sur les modèles ciblés avant diffusion.

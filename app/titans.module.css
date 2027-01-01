@@ -1,0 +1,414 @@
+.panel {
+  color: #fcf1d2;
+}
+.panel h2 {
+  margin: 10px 0;
+  padding-right: 0;
+}
+.arena,
+.intro {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.arena .intro p,
+.panel .arena p {
+  margin: 0;
+  font-size: 14px;
+}
+.panel .arena details {
+  padding: 10px 14px;
+}
+.panel .arena summary {
+  border: none;
+  min-height: 32px;
+  padding: 4px 0;
+}
+.nav,
+.heading,
+.gauge b,
+.vitals,
+.intro b,
+.vitals b,
+.skill span,
+.skill em,
+.hint,
+.relay,
+.trophy,
+.member,
+.turn,
+.reward,
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nav {
+  padding-right: 56px;
+  flex-wrap: wrap;
+}
+.nav button {
+  flex: 0 1 124px;
+  min-height: 42px;
+  padding: 6px 12px;
+}
+.heading,
+.vitals,
+.member,
+.reward,
+.sync,
+.turn {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.heading strong {
+  font-size: 18px;
+  font-family: var(--serif);
+  color: var(--glow);
+}
+.heading span,
+.turn span,
+.sync span,
+.last,
+.skill small,
+.hint,
+.relay {
+  font-size: 13px;
+  color: #c8dbe5;
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 17px;
+  border: 1px solid color-mix(in srgb, var(--glow) 43%, transparent);
+  background:
+    linear-gradient(180deg, #07112761, #0d193c66 50%, #051024f7),
+    var(--terrain) center/cover;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  height: clamp(195px, 31dvh, 276px);
+  padding: 8px;
+}
+.halo {
+  position: absolute;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  inset: -12% 1% 5%;
+  opacity: 0.49;
+}
+.beast,
+.beast svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.beast,
+.groupIntro svg {
+  filter: drop-shadow(0 6px 2px #03061e9c)
+    drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 64%, transparent));
+}
+.scene[data-quiet="false"] .beast {
+  animation: hovering 4s ease-in-out infinite;
+}
+.invite {
+  padding: 12px;
+  border-radius: 12px;
+  color: #ffe09a;
+  border: 1px solid #d5b46b6b;
+  font-size: 14px;
+}
+.effects {
+  position: absolute;
+  inset: 4px 0 35px;
+  pointer-events: none;
+}
+.pulse {
+  height: 100%;
+  width: 100%;
+  filter: drop-shadow(0 0 2px white);
+  animation: reveal 0.75s ease-out both;
+}
+@keyframes reveal {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+.float,
+.stage {
+  position: absolute;
+  font-weight: 850;
+}
+.stage {
+  top: 7px;
+  left: 7px;
+  border-radius: 9px;
+  background: #030e21df;
+  color: var(--glow);
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.float {
+  top: 28%;
+  right: 20%;
+  color: #ffea9b;
+  text-shadow: 0 2px 6px #000;
+  font-size: 28px;
+  animation: rise 1.15s ease-out both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.8);
+  }
+  20%,
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-21px);
+  }
+}
+@keyframes hovering {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-quiet="false"] .beast,
+  .float {
+    animation: none;
+  }
+  .effects {
+    display: none;
+  }
+}
+.gauge {
+  text-shadow: 0 1px 5px #000;
+  font-size: 14px;
+  width: 91%;
+  text-align: center;
+}
+.gauge b {
+  justify-content: center;
+  margin-bottom: 5px;
+}
+.meter {
+  overflow: hidden;
+  height: 9px;
+  background: #050b19;
+  border: 1px solid #ede1b959;
+  border-radius: 6px;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--glow) 65%, #041720), var(--glow));
+}
+.intro {
+  padding: 4px 1px;
+}
+.intro b,
+.vitals b,
+.relay {
+  color: var(--glow);
+}
+.reward {
+  font-size: 14px;
+  font-weight: 700;
+}
+.vitals {
+  font-size: 14px;
+}
+.vitals b:last-child {
+  color: #ffe19b;
+}
+.last {
+  line-height: 1.4;
+  min-height: 18px;
+}
+.turn {
+  background: #07162bc2;
+  border: 1px solid #a2bfd52e;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #ffc8a7;
+}
+.turn b {
+  color: #fff5cb;
+}
+.board,
+.skills {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.skills {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.skill {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #d5e0eb52;
+  background: linear-gradient(#315465af, #182f45);
+  box-shadow: inset 0 1px #eff7ee28;
+  gap: 5px;
+}
+.skill[data-combo="true"],
+.skill:enabled:hover {
+  border-color: #eed08c;
+  box-shadow: inset 0 0 12px #f7ce591a;
+  background: linear-gradient(#554a3d, #282b39);
+}
+.skill span {
+  line-height: 1.1;
+}
+.skill em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 750;
+  color: #ffdf91;
+  gap: 1px;
+}
+.skill span > svg {
+  color: var(--glow);
+}
+.skill small {
+  text-transform: none;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.skill:disabled {
+  background: #18273e;
+}
+.hint {
+  line-height: 1.35;
+}
+.hint svg,
+.trophy svg {
+  color: #f8d785;
+}
+.trophy,
+.member {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.trophy button {
+  margin-left: auto;
+}
+.trophy small {
+  display: block;
+  font-size: 13px;
+  letter-spacing: normal;
+  color: #c1d5df;
+  text-transform: none;
+}
+.groupIntro {
+  --glow: #bd75ff;
+  padding: 12px;
+  background: radial-gradient(ellipse at 50% 28%, #5f508599, #080f22a6 80%);
+  text-align: center;
+  border-radius: 15px;
+  border: 1px solid #af9dc55e;
+}
+.groupIntro svg {
+  height: 114px;
+  max-width: 100%;
+}
+.groupIntro b {
+  font-family: var(--serif);
+  font-size: 20px;
+  display: block;
+  margin: 6px auto;
+}
+.panel label.check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+}
+.check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  accent-color: var(--gold);
+}
+.sync button {
+  color: var(--gold);
+  font-weight: 700;
+}
+@media (max-width: 465px) {
+  .nav button {
+    flex: 1;
+  }
+  .skill {
+    padding: 8px;
+    gap: 4px;
+  }
+  .skill span {
+    gap: 4px;
+  }
+  .skill small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .nav button {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  .skill span > svg {
+    display: none;
+  }
+  .panel .skill {
+    font-size: 13px;
+    padding: 7px 6px;
+  }
+  .arena .skill span {
+    gap: 1px;
+  }
+  .vitals,
+  .turn {
+    font-size: 13px;
+  }
+  .heading span {
+    font-size: 12px;
+  }
+  .panel h2 {
+    font-size: 22px;
+  }
+}
+@media (max-height: 760px) {
+  .arena {
+    gap: 7px;
+  }
+  .scene {
+    height: clamp(150px, 27dvh, 195px);
+  }
+  .panel h2 {
+    margin: 6px 0;
+  }
+}

@@ -34,9 +34,16 @@ import { Guild } from "./Guild";
 import { Echoes } from "./Echoes";
 import { WeatherPanel } from "./WeatherPanel";
 import type { SkyWeather } from "./weather";
+import { ActivityPanel } from "./ActivityPanel";
+import { Museum } from "./MuseumPanel";
+import { OreanePanel } from "./OreanePanel";
+import { ClimatePanel } from "./ClimatePanel";
+import { TitansPanel } from "./TitansPanel";
+import { vibrate } from "./haptics";
 import { VoiceSwitch, Narrate } from "./Narration";
 
 export type Overlay =
+  | { kind: "climate" | "scouts" | "titans" | "calendar" | "museum" | "oreane" }
   | { kind: "field"; initial?: number }
   | { kind: "codex" | "global" | "hamlets" | "wardrobe" }
   | { kind: "explore" | "dungeon" | "guild" | "raid" | "craft" | "skills" | "mounts" | "echo" }
@@ -74,7 +81,9 @@ type Props = {
   toggleQuiet: () => void;
   eco: boolean;
   zoom: boolean;
-  toggleDisplay: (key: "eco" | "zoom") => void;
+  returnToRoad: () => void;
+  haptics: boolean;
+  toggleDisplay: (key: "eco" | "zoom" | "haptics") => void;
   answer: (e: Encounter, choice: string) => void;
   finish: (ending: Ending) => void;
 };
@@ -125,9 +134,11 @@ function SettingsPage({
   eco,
   zoom,
   toggleDisplay,
+  haptics,
   quiet,
   sound,
 }: Props) {
+  const [response, showResponse] = useState("");
   const [problem, setProblem] = useState("");
   const input = useRef<HTMLInputElement>(null);
   function exportFile() {
@@ -184,6 +195,26 @@ function SettingsPage({
         </div>
       )}
       <VoiceSwitch />
+      <button
+        className="action-row"
+        role="switch"
+        aria-checked={haptics}
+        onClick={() => {
+          toggleDisplay("haptics");
+          showResponse(
+            haptics
+              ? ""
+              : vibrate("success")
+                ? "Signal d’essai envoyé."
+                : "Vibration indisponible sur cet appareil ou bloquée par le navigateur.",
+          );
+        }}
+      >
+        Retour haptique <i />
+      </button>
+      <small role="status">
+        {response || "Vibrations lors des découvertes et des victoires sur les appareils compatibles."}
+      </small>
       <button className="action-row" role="switch" aria-checked={eco} onClick={() => toggleDisplay("eco")}>
         Économie de batterie
         <i />
@@ -219,8 +250,8 @@ function SettingsPage({
       </button>
       <h3>Sauvegarde locale</h3>
       <p>
-        Une copie reste sur cet appareil. Exportez-la avant de changer d’appareil ou d’effacer vos données de
-        navigation.
+        L’export privé inclut le calendrier local et les pas datés de 400 jours au maximum. Gardez une copie
+        avant un changement d’appareil ou une restauration.
       </p>
       <div className="file-actions">
         <button onClick={exportFile}>
@@ -338,6 +369,35 @@ function Content(props: Props) {
   const { overlay, save, open, close, choose, claim, demo, replaceSave, answer, finish } = props;
   const w = UNIVERSE_BY_ID[save.activeUniverseId];
   switch (overlay.kind) {
+    case "climate":
+      return (
+        <ClimatePanel
+          save={save}
+          commit={props.commit}
+          weather={props.weather}
+          lightMode={props.lightMode}
+          quiet={props.quiet || props.eco}
+          onSky={() => open({ kind: "sky" })}
+          onWalk={choose}
+        />
+      );
+    case "scouts":
+      return <Adventure save={save} commit={props.commit} section="scouts" />;
+    case "titans":
+      return <TitansPanel save={save} commit={props.commit} quiet={props.quiet || props.eco} />;
+    case "calendar":
+      return <ActivityPanel save={save} commit={props.commit} />;
+    case "museum":
+      return <Museum save={save} commit={props.commit} />;
+    case "oreane":
+      return (
+        <OreanePanel
+          save={save}
+          commit={props.commit}
+          returnToRoad={props.returnToRoad}
+          onField={(initial) => open({ kind: "field", initial })}
+        />
+      );
     case "field":
       return (
         <FieldGuide
@@ -403,7 +463,11 @@ function Content(props: Props) {
       return (
         <>
           <Lighting mode={props.lightMode} change={props.changeLight} world={w} />
-          <WeatherPanel weather={props.weather} change={props.changeWeather} />
+          <WeatherPanel
+            weather={props.weather}
+            change={props.changeWeather}
+            onClimate={() => open({ kind: "climate" })}
+          />
         </>
       );
     case "film":
@@ -503,6 +567,9 @@ function Content(props: Props) {
               </div>
             )}
           </div>
+          <button className="action-row" onClick={() => open({ kind: "calendar" })}>
+            Calendrier et objectif <ChevronRight />
+          </button>
           <h3>{fmt(save.totalSteps)} pas depuis le départ</h3>
           <p>
             Chaque repère après le départ, chaque rencontre résolue, chaque constellation et chaque trace vous

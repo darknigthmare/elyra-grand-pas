@@ -31,6 +31,17 @@ Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refug
 
 ## Aventures
 
+### Au fil des pas
+
+- Dans **[Chant des titans](docs/TITANS.md)**, apaisez trois géants en solo ou en cercle de deux à six joueurs sur le web. La marche ouvre les arènes. Une fois à l’arrêt, combinez les quatre compétences et passez le relais au bon moment.
+- Depuis la météo ou **[Migrations](docs/CLIMAT.md)**, accompagnez un oiseau pendant 90 pas pour le photographier. Les sept phénomènes rares dévoilent chacun deux voies. Les itinéraires déjà découverts restent ouverts.
+- **[Éclaireurs](docs/ECLAIREURS.md)** propose douze expéditions autonomes. Choisissez un compagnon, une destination et marchez. Les résultats restent disponibles à votre retour. **[Montures](docs/FORGE.md)** ajoute trois transformations par animal, à 900, 3 200 et 6 400 pas en selle.
+- Le **[Musée](docs/OREANE.md)** conserve 83 pièces et trois vitrines personnalisables. Le **Calendrier** distingue marche et simulation. Depuis le compteur de pas, réglez votre objectif quotidien entre 100 et 50 000 pas.
+- **[Oréane](docs/OREANE.md)** se découvre dans l’atlas ou les aventures après la restauration des sept sanctuaires. Traversez la mer suspendue, choisissez vos trois escales et rallumez le phare.
+- **Réglages → Retour haptique** active des vibrations pour les découvertes, les objectifs et les victoires sur les appareils compatibles.
+
+### Autres sentiers
+
 - Le [**Carnet de terrain**](docs/NATURE.md) réunit les 21 espèces et 21 imprévus. À chaque imprévu, choisissez entre protéger un habitat et étudier ses phénomènes. Les décisions changent le décor. Le compagnon actif signale les découvertes, conseille une action et indique une prochaine piste.
 - L’**Encyclopédie** contient 84 fiches. Cherchez une espèce, une relique ou un fragment d’île par nom, par thème et par monde. Une fiche inconnue donne un indice.
 - Les [**Villages**](docs/VILLAGES.md) vivent au rythme de l’heure locale. Prenez un colis auprès d’un habitant, marchez dans son monde et retrouvez le destinataire avant minuit. Après trois livraisons, la place se pare de fleurs et de fanions.
@@ -125,6 +136,8 @@ npm audit --omit=dev
 La [recette des aventures](docs/RECETTE_AVENTURES.md) détaille les essais hors ligne, les deux appareils, les simulations des capteurs et les limites de validation.
 
 La [recette de la traversée](docs/RECETTE_TRAVERSEE.md) donne les mesures de parallaxe et les vérifications des îles, de la seconde campagne, de la narration et des raids.
+
+La [recette Oréane](docs/RECETTE_OREANE.md) couvre les huit itinéraires, le jeu en cercle, les sauvegardes et les retours haptiques.
 
 La [recette Nature et villages](docs/RECETTE_NATURE.md) détaille les mesures du mode économie, les seuils d’observation, la migration et l’essai de l’expédition mondiale.
 

@@ -49,10 +49,22 @@ import {
   type Slot,
 } from "./rpg";
 import { benefits, type Benefits } from "./forge";
+import {
+  canScout,
+  dispatchScout,
+  scoutGoals,
+  scoutHint,
+  scoutProgress,
+  scoutReady,
+  scoutReport,
+  trails,
+  trailUnlock,
+  welcomeScout,
+} from "./scouts";
 import s from "./adventure.module.css";
 
 type Party = { save: GameSave; commit: (s: GameSave) => void };
-type Section = "boss" | "gear" | "friends";
+type Section = "boss" | "gear" | "friends" | "scouts";
 const slotName = { weapon: "Arme", armor: "Armure", skin: "Parure" };
 
 // The paintings use a mirrored half-grid, with a different palette per world.
@@ -414,7 +426,7 @@ function spellText(id: FriendId, rank: number, kit?: Benefits) {
     .filter(Boolean)
     .join(" · ");
 }
-function Companions({ save, commit }: Party) {
+function Companions({ save, commit, goScout }: Party & { goScout: () => void }) {
   const active = activeCompanion(save);
   const [id, select] = useState<FriendId>(active ?? "mousse");
   const pet = friends[id];
@@ -469,15 +481,235 @@ function Companions({ save, commit }: Party) {
             " Sa compétence interrompt le gardien une fois par duel."
           : "La marche en duo renforce la compétence du compagnon."}
       </div>
-      {allowed && (
-        <button
-          className="gold"
-          disabled={!!save.rpg.battle}
-          onClick={() => commit(accompany(save, chosen ? null : id))}
-        >
-          {chosen ? "Marcher en solo" : "Partir avec " + pet.name}
+      {save.scouts.active?.friend === id ? (
+        <button className="gold" onClick={goScout}>
+          {scoutHint(save)} · Éclaireurs
+        </button>
+      ) : (
+        allowed && (
+          <button
+            className="gold"
+            disabled={!!save.rpg.battle}
+            onClick={() => commit(accompany(save, chosen ? null : id))}
+          >
+            {chosen ? "Marcher en solo" : "Partir avec " + pet.name}
+          </button>
+        )
+      )}
+    </section>
+  );
+}
+
+function ScoutTrail({ save, id, progress }: { save: GameSave; id: FriendId; progress: number }) {
+  return (
+    <div aria-hidden="true" className={s.trail}>
+      <div className={s.track}>
+        <div style={{ width: progress + "%" }} />
+        {[0, 50, 100].map((at) => (
+          <i key={at} data-reached={progress >= at} style={{ left: at + "%" }} />
+        ))}
+        <div className={s.scout} style={{ left: progress + "%" }}>
+          <Familiar id={id} rank={rankOf(save.rpg.bonds[id])} />
+        </div>
+      </div>
+      <svg viewBox="0 0 22 22" shapeRendering="crispEdges">
+        {progress === 100 ? (
+          <g>
+            <path d="M4 13H2V7H5V5H17V7H20V13Z" fill="#6a351c" />
+            <path d="M4 8H6V7H16V8H18V10H4Z" fill="#ed9347" />
+            <path
+              fill="#fff598"
+              d="M2 10H20V15H2ZM10 3H12V5H14V7H12V9H10V7H8V5H10ZM4 1H5V2H6V3H5V4H4V3H3V2H4ZM17 3H18V4H19V5H18V6H17V5H16V4H17Z"
+            />
+          </g>
+        ) : (
+          <path d="M2 14V9H4V7H18V9H20V14H2Z" fill="#bb6734" />
+        )}
+        <path d="M2 13H20V20H2Z" fill="#7b351d" />
+        <path d="M2 13H20V15H18V19H20V20H2V19H4V15H2ZM9 15H13V18H9Z" fill="#ffbf48" />
+        <path d="M2 13H20V14H2ZM9 15H13V16H9ZM4 19H9V20H4Z" fill="#fff4ba" />
+        <path d="M10 15H12V17H10Z" fill="#3c2230" />
+      </svg>
+    </div>
+  );
+}
+
+function ScoutsPanel({ save, commit }: Party) {
+  const { active, reports } = save.scouts;
+  const [picked, choose] = useState(active?.friend ?? activeCompanion(save) ?? "mousse");
+  const [index, select] = useState(active?.route ?? 0);
+  const [confirm, ask] = useState(false);
+  const [message, notify] = useState("");
+  const id = active?.friend ?? picked;
+  const route = active?.route ?? index;
+  const friend = friends[id];
+  const trail = trails[id][route];
+  const region = UNIVERSES[trail.world];
+  const allowed = canScout(save, id);
+  const boat = id === "lume" && allowed && !recruitable(save, id);
+  const goal = scoutGoals[route];
+  const progress = scoutProgress(save);
+  const ready = scoutReady(save);
+  const { count, prize } = scoutReport(save, id, route);
+  const locked = !allowed || save.totalSteps < trailUnlock(id, route);
+  const missing = trailUnlock(id, route) - save.totalSteps;
+  const hint =
+    !allowed && id === "lume"
+      ? "Rencontrez Lume et choisissez une réponse dans la Vallée."
+      : !allowed
+        ? "Encore " + fmt(friend.steps - save.totalSteps) + " pas pour rencontrer " + friend.name + "."
+        : missing > 0
+          ? "Encore " + fmt(missing) + " pas pour ouvrir cette région."
+          : "";
+  const finish = (recall: boolean) => {
+    const next = welcomeScout(save, recall);
+    if (save === next) return;
+    notify(
+      (recall
+        ? "Retour anticipé sans butin."
+        : (count ? "Rapport reçu." : "Souvenir ajouté au musée.") +
+          " +" +
+          prize.leaves +
+          (prize.leaves > 1 ? " feuilles" : " feuille") +
+          (prize.sparks ? " · +" + prize.sparks + " étincelle" + (prize.sparks > 1 ? "s" : "") : "")) +
+        (activeCompanion(next) === id ? " " + friend.name + " vous accompagne à nouveau." : ""),
+    );
+    ask(false);
+    commit(next);
+  };
+  return (
+    <section style={tint(friend.color)}>
+      <div className={s.kicker}>
+        Éclaireurs · {reports.filter(Boolean).length} / {reports.length} souvenirs
+      </div>
+      <div className={s.scene} style={{ backgroundImage: artwork(region.image) }}>
+        <small>{region.name}</small>
+        <h2>{trail.title}</h2>
+        <ScoutTrail save={save} id={id} progress={(progress * 100) / goal} />
+        <small>
+          {active ? scoutHint(save) : friend.name + (boat ? " en barque" : "") + " · " + fmt(goal) + " pas"}
+        </small>
+      </div>
+      <div role="status" className={s.receipt}>
+        {message}
+      </div>
+      {!active && (
+        <>
+          <div className={s.party}>
+            {allies.map((char) => (
+              <button
+                key={char}
+                aria-pressed={id === char}
+                onClick={() => {
+                  choose(char);
+                  const fresh = trails[char].findIndex(
+                    (_, i) => !scoutReport(save, char, i).count && trailUnlock(char, i) <= save.totalSteps,
+                  );
+                  select(fresh < 0 ? 0 : fresh);
+                  notify("");
+                }}
+              >
+                <Familiar id={char} rank={rankOf(save.rpg.bonds[char])} />
+                <span>{friends[char].name}</span>
+                {!canScout(save, char) ? (
+                  <LockKeyhole size={12} />
+                ) : activeCompanion(save) === char ? (
+                  <Check size={14} />
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <div className={s.routes} role="group" aria-label="Destination">
+            {trails[id].map((path, i) => (
+              <button
+                key={path.title}
+                aria-pressed={i === route}
+                onClick={() => {
+                  select(i);
+                  notify("");
+                }}
+              >
+                {scoutReport(save, id, i).count ? (
+                  <Check size={16} />
+                ) : !allowed || trailUnlock(id, i) > save.totalSteps ? (
+                  <LockKeyhole size={15} />
+                ) : (
+                  <Footprints size={15} />
+                )}
+                <span>{path.title}</span>
+                <small>{fmt(scoutGoals[i])} pas</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {active && (
+        <div className={s.note}>
+          {fmt(progress)} / {fmt(goal)} pas ·{" "}
+          {ready
+            ? "Votre éclaireur a trouvé le coffre."
+            : progress >= goal / 2
+              ? trail.clue
+              : "Poursuivez votre marche dans le monde de votre choix."}
+        </div>
+      )}
+      {!locked && (!active || ready) && (
+        <div className={s.chest}>
+          <strong>{count || ready ? trail.name : "Souvenir inédit"}</strong>
+          {!!count && !ready && <small>Prochain retour</small>}
+          <Reward {...prize} />
+          {(!!count || ready) && <small>« {trail.text} »</small>}
+        </div>
+      )}
+      {locked ? (
+        <div className={s.lock}>{hint}</div>
+      ) : !active ? (
+        <>
+          {activeCompanion(save) === id && (
+            <div className={s.note}>
+              {friend.name} quitte votre équipe le temps de l’expédition. Vous pouvez choisir un autre allié.
+            </div>
+          )}
+          {boat && (
+            <div className={s.note}>
+              Lume explore depuis sa barque et envoie ses trouvailles par la rivière.
+            </div>
+          )}
+          <button
+            disabled={!!save.rpg.battle}
+            className="gold"
+            onClick={() => {
+              notify("");
+              commit(dispatchScout(save, id, route));
+            }}
+          >
+            Envoyer {friend.name} · {fmt(goal)} pas
+          </button>
+        </>
+      ) : ready ? (
+        <button className="gold" onClick={() => finish(false)}>
+          Recevoir le butin de {friend.name}
+        </button>
+      ) : confirm ? (
+        <>
+          <div className={s.note}>
+            Un rappel interrompt cette expédition sans récompense. Vous gardez vos pas.
+          </div>
+          <div className={s.moves}>
+            <button onClick={() => ask(false)}>Continuer</button>
+            <button onClick={() => finish(true)}>Confirmer le rappel</button>
+          </div>
+        </>
+      ) : (
+        <button className={s.back} onClick={() => ask(true)}>
+          Rappeler {friend.name}
         </button>
       )}
+      <div className={s.note}>
+        Missions terminées · {fmt(reports.reduce((sum, n) => sum + n, 0))} ·{" "}
+        {fmt(reports.reduce((sum, n, i) => sum + n * scoutGoals[i % scoutGoals.length], 0))} pas au total.
+        {!active && " Chaque nouveau pas compte, même en découverte. Une expédition à la fois."}
+      </div>
     </section>
   );
 }
@@ -835,16 +1067,16 @@ export function Adventure({ save, commit, section }: { section: Section } & Part
   const props = {
     save,
     commit: (value: GameSave) => {
-      if (tab !== "boss") playCue("star");
+      if (tab !== "boss") playCue(tab === "scouts" && scoutReady(save) ? "reward" : "star");
       commit(value);
     },
   };
   return (
     <div className={s.root}>
       <div className={s.tabs}>
-        {(["boss", "friends", "gear"] as const).map((x) => (
+        {(["boss", "friends", "scouts", "gear"] as const).map((x) => (
           <button key={x} aria-pressed={tab === x} onClick={() => go(x)}>
-            {{ boss: "Gardiens", friends: "Alliés", gear: "Reliques" }[x]}
+            {{ boss: "Gardiens", friends: "Alliés", scouts: "Éclaireurs", gear: "Reliques" }[x]}
           </button>
         ))}
       </div>
@@ -852,7 +1084,9 @@ export function Adventure({ save, commit, section }: { section: Section } & Part
         <div className={s.note}>Terminez ou quittez le duel en cours pour modifier votre équipe.</div>
       )}
       {tab === "friends" ? (
-        <Companions {...props} />
+        <Companions {...props} goScout={() => go("scouts")} />
+      ) : tab === "scouts" ? (
+        <ScoutsPanel {...props} />
       ) : tab === "gear" ? (
         <Wardrobe {...props} />
       ) : save.rpg.battle ? (

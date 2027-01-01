@@ -1,8 +1,17 @@
 import { useState, type CSSProperties } from "react";
 import { available, pendingEvents, speciesCount } from "./wilds";
+import { restoredCount } from "./oreane";
+import { scoutHint } from "./scouts";
+import { climateAlert } from "./climate";
 import { errand } from "./hamlets";
 import {
   Telescope,
+  Landmark,
+  MountainSnow,
+  Bird,
+  Send,
+  Shell,
+  CalendarRange,
   BookMarked,
   Earth,
   Shirt,
@@ -83,7 +92,30 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
     0,
   );
   const delivery = UNIVERSES.some((_, w) => errand(save, w).ready);
+  const sanctuaries = restoredCount(save);
   const cards = [
+    ["titans", "Chant des titans", save.titans.won + " / 3 apaisés en solo", MountainSnow, 3],
+    [
+      "climate",
+      "Migrations",
+      climateAlert(save) ? "Une piste vous attend" : save.climate.photos.length + " / 7 oiseaux",
+      Bird,
+      0,
+    ],
+    ["scouts", "Éclaireurs", scoutHint(save), Send, 1],
+    ["museum", "Musée", save.showcases.length + " / 3 vitrines", Landmark, 4],
+    ["calendar", "Calendrier", "Objectif · " + fmt(save.activity.goal) + " pas", CalendarRange, 2],
+    [
+      "oreane",
+      sanctuaries === 7 ? "Oréane" : "Huitième monde",
+      save.oreane.solved
+        ? "Phare rallumé"
+        : sanctuaries === 7
+          ? "La mer suspendue"
+          : sanctuaries + " / 7 sanctuaires",
+      Shell,
+      6,
+    ],
     [
       "field",
       "Carnet de terrain",
@@ -167,30 +199,32 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
           Explorer <ChevronRight size={17} />
         </span>
       </button>
-      {(["Explorer", "Personnage", "Refuge et communauté"] as const).map((title, i) => (
+      {(["Au fil des pas", "Explorer", "Personnage", "Refuge et communauté"] as const).map((title, i) => (
         <div className={styles.group} key={title}>
           <h2>{title}</h2>
           <div className={styles.tiles}>
-            {cards.slice([0, 6, 13][i], [6, 13, cards.length][i]).map(([kind, title, detail, Icon, idx]) => (
-              <button
-                key={kind}
-                aria-label={title}
-                onClick={() => open({ kind })}
-                style={
-                  {
-                    "--art": artwork(UNIVERSES[idx].image),
-                    "--shade": UNIVERSES[idx].accent,
-                  } as CSSProperties
-                }
-              >
-                <Icon />
-                <span>
-                  <b>{title}</b>
-                  <small>{detail}</small>
-                </span>
-                <ChevronRight size={17} />
-              </button>
-            ))}
+            {cards
+              .slice([0, 6, 12, 19][i], [6, 12, 19, cards.length][i])
+              .map(([kind, title, detail, Icon, idx]) => (
+                <button
+                  key={kind}
+                  aria-label={title}
+                  onClick={() => open({ kind })}
+                  style={
+                    {
+                      "--art": artwork(UNIVERSES[idx].image),
+                      "--shade": UNIVERSES[idx].accent,
+                    } as CSSProperties
+                  }
+                >
+                  <Icon />
+                  <span>
+                    <b>{title}</b>
+                    <small>{detail}</small>
+                  </span>
+                  <ChevronRight size={17} />
+                </button>
+              ))}
           </div>
         </div>
       ))}

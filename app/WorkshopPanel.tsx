@@ -53,17 +53,37 @@ function glow(color: string) {
   return { "--forge-color": color } as CSSProperties;
 }
 
+// Each line shares the same saddle and foot anchors. Palettes and silhouettes evolve together.
+const coats = {
+  fern: [
+    ["#c17b41", "#743932", "#ffe1aa"],
+    ["#b79248", "#575537", "#ffedc5"],
+    ["#49ae7b", "#21615f", "#fff1bd"],
+    ["#fff0c1", "#3c8981", "#ffffff"],
+  ],
+  ash: [
+    ["#ff7839", "#9a3134", "#fff0cd"],
+    ["#ff9345", "#a33931", "#fff0b0"],
+    ["#ff6243", "#902a4e", "#ffdc7e"],
+    ["#d33a4b", "#662052", "#fff3c2"],
+  ],
+  mist: [
+    ["#849adf", "#453574", "#ebe6ff"],
+    ["#a6cbea", "#6053a0", "#fff4fb"],
+    ["#ac96ec", "#464898", "#fcfffc"],
+    ["#67c6d6", "#344d97", "#ebfff1"],
+  ],
+};
+
 // Integer coordinates keep the silhouettes crisp beside the original walking sprite.
 function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?: boolean; moving: boolean }) {
   const deer = id === "fern",
     fox = id === "ash";
-  const [fur, shade, pale] = deer
-    ? ["#c17b41", "#743932", "#ffe1aa"]
-    : fox
-      ? ["#ff7839", "#9a3134", "#fff0cd"]
-      : ["#849adf", "#453574", "#ebe6ff"];
+  const [fur, shade, pale] = coats[id][rank];
+  const final = rank === 3;
   const light = mounts[id].color,
     ink = "#21192e";
+  const tails = final ? 5 : rank + 1;
   const leg = (x: number, far: boolean, front: boolean) => (
     <g transform={"translate(" + x + " 31)"}>
       <g className={front === far ? s.fore : s.hind}>
@@ -80,16 +100,28 @@ function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?:
       aria-hidden="true"
       className={s.animal}
       data-moving={moving}
+      data-steed={id}
+      data-form={rank}
     >
+      {final && (
+        <g className={s.sparks} fill={light}>
+          <path d="M7 6H8V8H10V9H8V11H7V9H5V8H7ZM59 29H61V31H63V33H61V35H59V33H57V31H59ZM11 35H13V37H11Z" />
+          <path fill="#fff3ae" d="M18 10H20V12H18ZM2 19H4V21H2ZM66 10H68V12H66ZM54 40H56V42H54Z" />
+        </g>
+      )}
       {leg(23, true, false)}
       {leg(43, true, true)}
       <g className={s.saddle}>
         <g className={s.tail}>
           {fox ? (
-            Array.from({ length: rank + 1 }, (_, i) => (
-              <g key={i} transform={"rotate(" + (i - rank * 0.5) * 31 + " 22 29)"}>
+            Array.from({ length: tails }, (_, i) => (
+              <g key={i} transform={"rotate(" + (i - (tails - 1) * 0.5) * (final ? 24 : 31) + " 22 29)"}>
                 <path d="M24 28H19V23H15V19H7V17H3V24H6V29H11V32H19V34H23Z" fill={ink} />
-                <path d="M23 29H18V24H14V21H6V24H8V28H12V30H20V32H23Z" fill={fur} />
+                <path
+                  d="M23 29H18V24H14V21H6V24H8V28H12V30H20V32H23Z"
+                  fill={final && i % 2 ? "#fc672e" : fur}
+                />
+                {final && <path d="M10 22H14V24H17V28H14V26H11V24H10Z" fill="#ffb534" />}
                 <path d="M5 19H8V21H12V24H9V27H7V24H5Z" fill={pale} />
               </g>
             ))
@@ -97,6 +129,13 @@ function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?:
             <>
               <path d="M22 23H14V25H10V29H6V32H12V31H17V28H22Z" fill={ink} />
               <path d="M22 24H15V26H11V29H9V31H12V30H16V27H22Z" fill={deer ? pale : light} />
+              {final && deer && (
+                <g>
+                  <path d="M21 25H16V22H12V18H6V14H1V20H4V25H9V28H16V29H21Z" fill={ink} />
+                  <path d="M19 26H14V23H10V19H5V17H3V20H6V24H10V26H16V28H19Z" fill={light} />
+                  <path d="M10 23H6V21H4V19H7V21H10Z" fill="#fff8b6" />
+                </g>
+              )}
             </>
           )}
         </g>
@@ -108,11 +147,33 @@ function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?:
         <path d="M25 21H40V28H38V32H27V30H25Z" fill={ink} />
         <path d="M26 23H39V27H37V30H28V28H26Z" fill={rank ? light : "#be3e2e"} />
         <path d="M27 24H38V26H36V29H29V27H27Z" fill={shade} />
+        {rank >= 2 && (
+          <g>
+            <path d="M39 21H43V23H45V25H50V29H48V31H44V29H42V26H40V24H39Z" fill={ink} />
+            <path d="M40 22H42V24H44V26H49V28H47V30H45V28H43V26H41V24H40Z" fill="#ffd46a" />
+            <path d="M45 26H48V28H45Z" fill={light} />
+          </g>
+        )}
+        {final && deer && (
+          <g>
+            <path d="M16 25H20V22H26V25H24V29H21V32H13V30H9V27H13V24H16Z" fill={ink} />
+            <path d="M17 26H20V24H24V27H22V29H19V31H14V29H11V28H15V26Z" fill="#54c693" />
+            <path d="M22 30H18V32H14V30H18V27H22Z" fill={light} />
+            <path d="M22 23H24V25H26V27H24V29H22V27H20V25H22Z" fill="#ff9d89" />
+            <path d="M22 25H24V27H22Z" fill="#fff4b7" />
+          </g>
+        )}
         {!deer && !fox && (
-          <g className={s.wing} transform={"translate(17 25) scale(" + (0.64 + 0.27 * rank) + ")"}>
-            <path d="M9 5H-1V3H-5V1H-9V-3H-12V-8H-16V-16H-12V-13H-7V-10H0V-7H4V-4H7Z" fill={shade} />
-            <path d="M6 3H1V1H-4V-2H-7V-5H-10V-8H-14V-13H-11V-11H-7V-8H0V-5H3V-2H6Z" fill={pale} />
-            <path d="M3 0H-1V-3H-5V-6H-2V-4H1V-2H3Z" fill={light} />
+          <g transform={"translate(17 25) scale(" + (0.64 + 0.24 * rank) + ")"}>
+            <g className={s.wing}>
+              {final && <path d="M7 2H-3V0H-7V-2H-11V-6H-15V-8H-16V1H-13V3H-9V5H-5V7H2V6H7Z" fill={shade} />}
+              {final && <path d="M3 4H-3V2H-7V0H-11V-2H-14V-4H-15V0H-12V2H-8V4H-4V5H3Z" fill="#53e5ea" />}
+              <path d="M9 5H-1V3H-5V1H-9V-3H-12V-8H-16V-16H-12V-13H-7V-10H0V-7H4V-4H7Z" fill={shade} />
+              <path d="M6 3H1V1H-4V-2H-7V-5H-10V-8H-14V-13H-11V-11H-7V-8H0V-5H3V-2H6Z" fill={pale} />
+              <path d="M3 0H-1V-3H-5V-6H-2V-4H1V-2H3Z" fill={light} />
+              {rank >= 2 && <path d="M-14 -13H-11V-11H-7V-8H-11V-10H-14ZM-6 -8H-2V-6H-6Z" fill="#f3a5fe" />}
+              {final && <path d="M-11 -7H-8V-5H-6V-3H-9V-5H-11ZM2 0H5V2H2Z" fill="#ffdb72" />}
+            </g>
           </g>
         )}
         <g className={s.head}>
@@ -120,17 +181,52 @@ function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?:
           <path d="M45 17H43V12H41V10H44V12H51V9H53V11H55V14H58V18H62V21H59V22H52V21H47V19H45Z" fill={fur} />
           <path d="M51 18H55V19H60V21H58V22H51V20H49V19H51Z" fill={pale} />
           {!fox && !deer && <path d="M56 17H62V18H65V23H63V21H58V20H56Z" fill="#ffc354" />}
-          <path d="M53 14H56V17H53ZM60 18H63V20H60Z" fill={ink} />
-          <path d="M53 14H54V15H53Z" fill="white" />
+          <path d="M60 18H63V20H60Z" fill={ink} />
           {deer && (
             <>
               <path d="M47 13H49V7H44V3H42V9H47Z" fill={rank ? light : pale} />
               {rank >= 1 && <path d="M47 8H49V5H47V1H45V6H47ZM53 11H55V7H60V1H58V5H55V3H53Z" fill={light} />}
-              {rank === 2 && <path d="M42 6H39V4H37V1H40V4H42ZM58 4H62V1H64V5H58Z" fill="#fff1a7" />}
+              {rank === 2 && <path d="M44 6H42V4H41V1H43V4H44ZM58 4H62V1H64V5H58Z" fill="#fff1a7" />}
             </>
           )}
+          {final && deer && (
+            <g transform="translate(20 0) scale(.71 1)">
+              <path
+                d="M42 5H35V2H32V-3H38V0H42V-4H50V1H52V-2H56V-5H63V0H67V4H63V8H57V6H60V3H56V4H50V7H46V2H42Z"
+                fill="#235459"
+              />
+              <path
+                d="M41 3H36V1H34V-2H37V1H43V-2H48V1H46V3H43V5H41ZM55 3V0H58V-3H61V2H65V3H61V6H59V2H58V3Z"
+                fill={light}
+              />
+              <path
+                d="M39 -3H42V-1H44V2H42V4H39V2H37V-1H39ZM53 -3H56V-1H58V2H56V4H53V2H51V-1H53Z"
+                fill="#ff909a"
+              />
+              <path d="M39 -1H42V2H39ZM53 -1H56V2H53Z" fill="#fff7a4" />
+            </g>
+          )}
+          {final && fox && (
+            <g>
+              <path d="M42 17H46V20H49V22H53V26H58V30H55V29H50V26H45V23H42Z" fill={ink} />
+              <path d="M44 19H46V22H51V24H53V27H56V28H54V27H51V25H47V23H44Z" fill="#ffac46" />
+              <path d="M43 11V6H42V2H41V-2H45V1H48V4H51V8H53V11H49V13H46V11Z" fill={ink} />
+              <path d="M44 9V6H43V1H44V3H47V5H50V9H51V10H47V9Z" fill="#ff7630" />
+              <path d="M46 9V6H48V8H49V11H47V9Z" fill="#fff1a0" />
+            </g>
+          )}
+          {final && !deer && !fox && (
+            <g transform="translate(21 0) scale(.62 1)">
+              <path d="M52 11H46V8H41V5H37V2H34V-3H40V-1H46V2H50V6H53Z" fill={ink} />
+              <path d="M51 9H47V7H42V4H38V1H36V-1H39V1H45V3H49V7H51Z" fill="#ffc364" />
+              <path d="M50 8H47V5H43V3H40V2H45V4H48V6H50Z" fill={pale} />
+            </g>
+          )}
           {rank >= 1 && <path d="M47 12H54V13H49V15H47ZM42 21H46V23H50V25H46V23H42Z" fill="#ffc950" />}
-          {rank === 2 && <path d="M50 10H52V13H54V15H52V17H50V15H48V13H50Z" fill={light} />}
+          {rank >= 2 && <path d="M50 10H52V13H53V15H52V17H50V15H48V13H50Z" fill={light} />}
+          {final && !deer && !fox && <path d="M50 8H53V11H52V13H50Z" fill="#ffc364" />}
+          <path d="M53 14H56V17H53Z" fill={ink} />
+          <path d="M53 14H54V15H53Z" fill="white" />
         </g>
         {rider && (
           <>
@@ -407,22 +503,35 @@ function Skills({ save, commit }: Editor) {
 function Stables({ save, commit, quiet }: Editor) {
   const w = save.workshop;
   const [id, select] = useState<MountId>(w.mount ?? "fern");
+  const [preview, show] = useState<number | null>(null);
   const animal = mounts[id],
     remaining = animal.unlock - save.totalSteps,
     rank = mountRank(w, id),
+    form = preview ?? rank,
+    next = bondRanks[rank + 1],
     riding = w.mount === id;
   return (
     <section style={glow(animal.color)}>
       <div className={s.hero} style={{ backgroundImage: artwork(UNIVERSE_BY_ID[animal.world].image) }}>
         <div className={s.preview}>
-          <Steed id={id} rank={rank} moving={!quiet} />
+          <Steed key={id + form} id={id} rank={form} moving={!quiet} />
         </div>
         <h2>{animal.name}</h2>
-        <strong>{animal.animal}</strong>
+        <strong aria-live="polite">
+          {form !== rank || remaining > 0 ? "Aperçu · " : ""}
+          {animal.forms[form]} · +{2 * (form + 1)} {animal.effect}
+        </strong>
       </div>
       <div className={s.switches}>
         {mountIds.map((key) => (
-          <button key={key} aria-pressed={key === id} onClick={() => select(key)}>
+          <button
+            key={key}
+            aria-pressed={key === id}
+            onClick={() => {
+              select(key);
+              show(null);
+            }}
+          >
             {w.mount === key ? (
               <Check size={15} />
             ) : save.totalSteps < mounts[key].unlock ? (
@@ -432,21 +541,35 @@ function Stables({ save, commit, quiet }: Editor) {
           </button>
         ))}
       </div>
-      <p>{animal.story}</p>
+      <div className={s.forms} role="group" aria-label="Prévisualiser les transformations en selle">
+        {animal.forms.map((name, i) => (
+          <button
+            key={name}
+            aria-label={name + " · " + fmt(bondRanks[i]) + " pas en selle"}
+            aria-pressed={i === form}
+            title={name}
+            onClick={() => show(i === form || i === rank ? null : i)}
+          >
+            <div className={s.stamp}>
+              <Steed id={id} rank={i} moving={false} />
+            </div>
+            <span>
+              {remaining <= 0 && rank >= i ? <Check size={12} /> : <LockKeyhole size={12} />}
+              {i === 0 ? "Début" : fmt(bondRanks[i])}
+            </span>
+          </button>
+        ))}
+      </div>
       <div className={s.level}>
-        <b>{animal.forms[rank]}</b>
-        <span>
-          +{2 * (rank + 1)} {animal.effect}
-        </span>
+        <b>{remaining > 0 ? animal.animal : animal.forms[rank]}</b>
+        <span>{remaining > 0 ? "À découvrir" : fmt(w.bond[id]) + " pas en selle"}</span>
       </div>
       <div className={s.progress}>
         <span
           style={{
             width:
               100 *
-                (remaining > 0
-                  ? save.totalSteps / animal.unlock
-                  : w.bond[id] / (bondRanks[rank + 1] ?? bondRanks[2])) +
+                (remaining > 0 ? save.totalSteps / animal.unlock : w.bond[id] / (next ?? bondRanks[rank])) +
               "%",
           }}
         />
@@ -454,14 +577,17 @@ function Stables({ save, commit, quiet }: Editor) {
       <small>
         {remaining > 0
           ? "Encore " + fmt(remaining) + " pas pour l’accueillir."
-          : rank === 2
-            ? "Lien maximal"
-            : animal.forms[rank + 1] + " après " + fmt(bondRanks[rank + 1] - w.bond[id]) + " pas ensemble."}
+          : !next
+            ? "Lien maximal · Les trois transformations sont acquises."
+            : animal.forms[rank + 1] + " après " + fmt(next - w.bond[id]) + " pas ensemble."}
       </small>
       <button
         className="gold"
         disabled={remaining > 0 || !!save.rpg.battle}
-        onClick={() => commit(ride(save, riding ? null : id))}
+        onClick={() => {
+          show(null);
+          commit(ride(save, riding ? null : id));
+        }}
       >
         {remaining > 0 ? (
           <>
@@ -475,8 +601,8 @@ function Stables({ save, commit, quiet }: Editor) {
         )}
       </button>
       <p>
-        Évolutions après 900 puis 3 200 pas en selle. Seule la monture active renforce vos duels. Chaque pas
-        compte toujours pour un pas.
+        {animal.story} Touchez une forme pour la prévisualiser. En selle, la dernière forme acquise vous
+        accompagne. Chaque pas compte une seule fois.
       </p>
     </section>
   );

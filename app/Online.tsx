@@ -251,8 +251,9 @@ function Backups({ save, restore }: Props) {
             heading={"En ligne · " + time(remote.updated) + " · v" + remote.revision}
           />
           <p>
-            Restaurer remplace la partie locale et active l’envoi automatique. Exportez votre partie locale
-            dans les réglages pour la conserver.
+            Restaurer remplace la partie locale et active l’envoi automatique. Le calendrier du coffre couvre
+            sept jours au plus. Exportez votre partie locale dans les réglages pour garder l’historique
+            complet.
           </p>
           <button
             className="gold small"

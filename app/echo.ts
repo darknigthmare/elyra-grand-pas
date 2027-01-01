@@ -97,7 +97,9 @@ export function echoStage(s: GameSave, id: UniverseId = s.activeUniverseId) {
   return { i, path, goal, next, remaining: Math.max(0, next - path.steps), story: crossings[i] };
 }
 export function startEcho(s: GameSave): GameSave {
-  return s.ending && !s.echo.ending ? { ...s, echo: { ...s.echo, active: !s.echo.active } } : s;
+  return s.ending && !s.echo.ending
+    ? { ...s, oreane: { ...s.oreane, active: false }, echo: { ...s.echo, active: !s.echo.active } }
+    : s;
 }
 function replace(s: GameSave, i: number, p: Path): GameSave {
   const paths = s.echo.paths.slice();

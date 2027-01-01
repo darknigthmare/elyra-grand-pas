@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { normalizeSave, STORAGE_KEY_V2, type GameSave } from "./gameEngine";
 import { parseGame } from "./saveGame";
-import type { CloudSnapshot, TeamView } from "./onlineModel";
+import { cloudWeek, type CloudSnapshot, type TeamView } from "./onlineModel";
 import { maxSteps, type GuildView, type Upgrade, type Attack } from "./guildModel";
 import {
   countWorld,
@@ -79,7 +79,7 @@ function write(key: string, data: Link | Seat | GuildSeat | WorldSeat | null) {
 export function available() {
   return !embeddedArt.size && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
 }
-function checkStorage() {
+export function checkStorage() {
   try {
     localStorage.setItem("elyra-online-probe", "1");
     localStorage.removeItem("elyra-online-probe");
@@ -109,7 +109,7 @@ class RemoteError extends Error {
   }
 }
 
-async function request<T>(args: object): Promise<T> {
+export async function request<T>(args: object): Promise<T> {
   if (!available()) throw Error("Ouvrez l’application web pour jouer en ligne.");
   if (!navigator.onLine) throw Error("Hors ligne. Réessayez une fois connecté.");
   try {
@@ -134,7 +134,7 @@ async function request<T>(args: object): Promise<T> {
 }
 
 function normalized(save: GameSave) {
-  return JSON.stringify(normalizeSave(save, save.dateKey));
+  return JSON.stringify(cloudWeek(normalizeSave(save, save.dateKey)));
 }
 
 export function linkCloud(data: Backup) {
@@ -161,7 +161,8 @@ export function pauseOnline() {
       /* Local recovery stays available. */
     }
 }
-export async function storeCloud(save: GameSave, revision?: number) {
+export async function storeCloud(local: GameSave, revision?: number) {
+  const save = cloudWeek(local);
   checkStorage();
   const before = read(cloudKey);
   const link = record<Link>(before);

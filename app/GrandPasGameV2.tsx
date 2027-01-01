@@ -4,6 +4,11 @@ import { HeroPortrait } from "./DressedSprite";
 import { available, companionAdvice, pendingEvents, sightings } from "./wilds";
 import { errand } from "./hamlets";
 import { TrailButton } from "./FieldGuide";
+import { signal, vibrate } from "./haptics";
+import { scoutReady } from "./scouts";
+import { climateAlert } from "./climate";
+import { recordTitanSteps } from "./titanClient";
+import { stage, visitSea } from "./oreane";
 import { approachZoom } from "./routeCamera";
 import { echoStage } from "./echo";
 import type { SkyWeather } from "./weather";
@@ -38,7 +43,6 @@ import {
 } from "lucide-react";
 import { UNIVERSE_BY_ID, UNIVERSES, type Encounter, type Universe, type UniverseId } from "./gameData";
 import {
-  DAILY_GOAL,
   addStepsToSave,
   claimUniverseQuest,
   completedWorlds,
@@ -100,10 +104,10 @@ export function GrandPasGameV2() {
   const [quiet, setQuiet] = useState(false);
   const [eco, setEco] = useState(false);
   const [zoom, setZoom] = useState(true);
-  function toggleDisplay(key: "eco" | "zoom") {
-    const value = key === "eco" ? !eco : !zoom;
-    if (key === "eco") setEco(value);
-    else setZoom(value);
+  const [haptics, setHaptics] = useState(false);
+  function toggleDisplay(key: "eco" | "zoom" | "haptics") {
+    const value = !{ eco, zoom, haptics }[key];
+    ({ eco: setEco, zoom: setZoom, haptics: setHaptics })[key](value);
     try {
       window.localStorage.setItem("elyra-" + key, String(value));
     } catch {
@@ -121,14 +125,20 @@ export function GrandPasGameV2() {
   const complete = completedWorlds(save);
   const pending = world.encounters.find((e) => save.pendingEncounters.includes(e.id));
   const next = world.encounters.find((e) => e.at > p.steps && !save.resolvedEncounters.includes(e.id));
+  const sea = save.oreane.active ? stage(save.oreane) : null;
+  const goal = save.activity.goal;
   const route = save.echo.active ? echoStage(save) : null;
-  const traveled = route?.path.steps ?? p.steps;
-  const routeGoal = route?.goal ?? world.routeGoal;
-  const destination = route?.story[0] ?? world.landmark;
-  const remaining = route?.remaining ?? Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
+  const traveled = sea ? save.oreane.steps : (route?.path.steps ?? p.steps);
+  const routeGoal = sea?.goal ?? route?.goal ?? world.routeGoal;
+  const destination = sea?.destination ?? route?.story[0] ?? world.landmark;
+  const remaining =
+    sea?.remaining ?? route?.remaining ?? Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
   const finished = p.steps >= world.routeGoal;
-  const lensDistance =
-    overlay?.kind === "encounter" || overlay?.kind === "field"
+  const lensDistance = sea
+    ? save.oreane.solved
+      ? Infinity
+      : remaining
+    : overlay?.kind === "encounter" || overlay?.kind === "field"
       ? 0
       : route
         ? route.path.sealed
@@ -137,13 +147,18 @@ export function GrandPasGameV2() {
         : next
           ? remaining
           : Infinity;
-  const discoveries = save.wilds.regions.some(
-    (h, i) => pendingEvents(h) || available(save, i) >= 0 || errand(save, i).ready,
-  );
+  const discoveries =
+    scoutReady(save) ||
+    climateAlert(save) ||
+    save.wilds.regions.some((h, i) => pendingEvents(h) || available(save, i) >= 0 || errand(save, i).ready);
   const questReady = p.dailySteps >= world.questGoal && !p.claimedQuest;
 
   function commit(value: GameSave, reset = false) {
     if (value === current.current) return;
+    if (haptics && !reset) {
+      const kind = signal(current.current, value);
+      if (kind) vibrate(kind);
+    }
     current.current = value;
     setSave(value);
     if (warning && !reset) return;
@@ -159,7 +174,10 @@ export function GrandPasGameV2() {
   const healthNotice = useHealth(save, loaded, (value) => {
     const delta = value.motionStepsTotal - current.current.motionStepsTotal;
     commit(value);
-    if (delta > 0) recordExpedition(delta, 0);
+    if (delta > 0) {
+      recordExpedition(delta, 0);
+      recordTitanSteps(delta, 0);
+    }
   });
 
   const checkDate = useEffectEvent(() => {
@@ -177,6 +195,7 @@ export function GrandPasGameV2() {
       setQuiet(reduced);
       setHour(new Date().getHours());
       try {
+        setHaptics(localStorage.getItem("elyra-haptics") === "true");
         setEco(localStorage.getItem("elyra-eco") === "true");
         setZoom(localStorage.getItem("elyra-zoom") !== "false");
         const sky = localStorage.getItem("elyra-sky");
@@ -265,6 +284,11 @@ export function GrandPasGameV2() {
     window.scrollTo(0, 0);
   }
   function showRoute(w: Universe) {
+    if (sea && w.id === world.id) {
+      play(false);
+      open({ kind: "oreane" });
+      return;
+    }
     if (save.echo.active && w.id === world.id) {
       play(false);
       open({ kind: "echo" });
@@ -320,6 +344,10 @@ export function GrandPasGameV2() {
       after.motionStepsTotal - prev.motionStepsTotal,
       after.demoStepsTotal - prev.demoStepsTotal,
     );
+    recordTitanSteps(
+      after.motionStepsTotal - prev.motionStepsTotal,
+      after.demoStepsTotal - prev.demoStepsTotal,
+    );
     setSequence(result.state.movementSequence);
     const arrived =
       prev.worldProgress[world.id].steps < world.routeGoal &&
@@ -332,12 +360,26 @@ export function GrandPasGameV2() {
       (t) => prev.worldProgress[world.id].steps < t && after.worldProgress[world.id].steps >= t,
     );
     const surprise = after.wilds.regions[indexWorld].offered > prev.wilds.regions[indexWorld].offered;
-    if (prev.echo.active && echoStage(prev).remaining > 0 && echoStage(after).remaining === 0) {
+    if (prev.oreane.active && stage(prev.oreane).remaining && !stage(after.oreane).remaining) {
+      playCue("unlock");
+      if (source === "demo") {
+        play(false);
+        open({ kind: "oreane" });
+      } else notify("Oréane · " + stage(after.oreane).destination);
+    } else if (prev.echo.active && echoStage(prev).remaining > 0 && echoStage(after).remaining === 0) {
       playCue("unlock");
       if (source === "demo") {
         play(false);
         open({ kind: "echo" });
       } else notify("Les sept fils · Une décision vous attend.");
+    } else if (scoutReady(after) && !scoutReady(prev) && !newFriend && !arrived) {
+      notify("Votre éclaireur est de retour · Aventures");
+      playCue("star");
+    } else if (prev.stepsToday < goal && after.stepsToday >= goal && !newFriend && !arrived) {
+      notify("Objectif du jour atteint · " + fmt(goal) + " pas");
+      playCue("reward");
+    } else if (prev.oreane.active) {
+      playCue("step");
     } else if (newFriend) {
       playCue("encounter");
       if (source === "demo") {
@@ -350,6 +392,9 @@ export function GrandPasGameV2() {
         play(false);
         showRoute(world);
       } else notify("Destination atteinte · " + world.landmark);
+    } else if (climateAlert(after) && !climateAlert(prev)) {
+      notify("Une nouvelle piste vous attend dans Migrations.");
+      playCue("star");
     } else if (errand(after, indexWorld).ready && !errand(prev, indexWorld).ready) {
       notify("Livraison prête · Retrouvez les habitants au village.");
       playCue("star");
@@ -439,8 +484,8 @@ export function GrandPasGameV2() {
     setFast(false);
   }
   function choose(id: UniverseId) {
-    if (world.id !== id) {
-      const value = selectUniverse(current.current, id);
+    if (world.id !== id || current.current.oreane.active) {
+      const value = selectUniverse(visitSea(current.current, false), id);
       if (value.activeUniverseId !== id) return;
       play(false);
       commit(value);
@@ -448,7 +493,7 @@ export function GrandPasGameV2() {
       if (sound) setAmbience(id);
     }
     navigate("voyage");
-    if (!current.current.echo.active && !current.current.movies.includes(id) && !quiet && !eco) {
+    if (!sea && !current.current.echo.active && !current.current.movies.includes(id) && !quiet && !eco) {
       play(false);
       commit({ ...current.current, movies: [...current.current.movies, id] });
       open({ kind: "film", world: UNIVERSE_BY_ID[id] });
@@ -570,10 +615,10 @@ export function GrandPasGameV2() {
       )}
       {tab === "voyage" && (
         <div className="voyage">
-          <section className="world" aria-label={world.name}>
+          <section className="world" aria-label={sea ? "Oréane" : world.name}>
             <Scenery
               world={world}
-              key={world.id + ":" + Boolean(route)}
+              key={sea ? "oreane" : world.id + ":" + Boolean(route)}
               progress={Math.min(1, traveled / routeGoal)}
               weather={weather}
               eco={eco}
@@ -599,76 +644,103 @@ export function GrandPasGameV2() {
             )}
             <div className="location" key={"location-" + world.id}>
               <div className="eyebrow">
-                <i /> {route ? "Les sept fils · " + world.order : "Chapitre " + world.chapter.split(" ")[0]}{" "}
+                <i />{" "}
+                {sea
+                  ? "Monde VIII"
+                  : route
+                    ? "Les sept fils · " + world.order
+                    : "Chapitre " + world.chapter.split(" ")[0]}{" "}
                 <i />
               </div>
-              <h1>{world.name}</h1>
+              <h1>{sea ? "Oréane" : world.name}</h1>
               <button onClick={() => showRoute(world)}>
                 <MapPin size={20} />
-                {route ? destination : world.routeName}
+                {sea ? "La mer suspendue" : route ? destination : world.routeName}
                 <ChevronRight size={17} />
               </button>
             </div>
-            <button
-              className={"daily" + (questReady ? " available" : "")}
-              onClick={() => open({ kind: "quest" })}
-            >
-              <Pixel name="scroll" size={40} />
-              <span className="daily-copy">
-                <small>
-                  {p.claimedQuest ? "Quête accomplie" : questReady ? "Récompense prête" : "Quête du jour"}
-                </small>
-                <strong>{world.questTitle}</strong>
-                <span className="daily-track">
-                  <span>
-                    <span style={{ width: Math.min(100, (p.dailySteps / world.questGoal) * 100) + "%" }} />
-                  </span>
-                  {p.claimedQuest ? (
-                    <Check size={18} />
-                  ) : (
-                    fmt(Math.min(p.dailySteps, world.questGoal)) + " / " + fmt(world.questGoal)
-                  )}
+            {sea ? (
+              <button className="daily" onClick={() => showRoute(world)}>
+                <Pixel name="scroll" size={40} />
+                <span className="daily-copy">
+                  <small>Le phare des marées</small>
+                  <strong>{destination}</strong>
+                  <span>{save.oreane.solved ? "Phare rallumé" : sea.index + " / 3 passages"}</span>
                 </span>
-              </span>
-              <ChevronRight size={19} />
-            </button>
-            <button type="button" className="star-link" onClick={openStars} aria-label="Constellations">
-              <Orbit />
-              <span>Constellations</span>
-              <b>{save.constellations.length}/7</b>
-              <ChevronRight size={16} />
-            </button>
-            <div className="horizon">
-              <button
-                className="climate"
-                onClick={() => open({ kind: "sky" })}
-                aria-label="Éclairage et heure"
-                title="Éclairage et heure"
-              >
-                {twilight ? (
-                  <Moon />
-                ) : world.ambient === "leaves" || world.ambient === "runes" ? (
-                  <Pixel name="sun" size={23} />
-                ) : world.ambient === "rain" ? (
-                  <CloudRain />
-                ) : world.ambient === "stars" || world.ambient === "fog" ? (
-                  <Moon />
-                ) : (
-                  <CloudSun />
-                )}
-                {weather?.name ?? (phase === "day" ? world.weather : phases[phase])}
-                <i />
-                {weather?.temperature ?? world.temperature}
-                <span>{twilight ? <Sun /> : <Moon />}</span>
+                <ChevronRight size={19} />
               </button>
+            ) : (
+              <button
+                className={"daily" + (questReady ? " available" : "")}
+                onClick={() => open({ kind: "quest" })}
+              >
+                <Pixel name="scroll" size={40} />
+                <span className="daily-copy">
+                  <small>
+                    {p.claimedQuest ? "Quête accomplie" : questReady ? "Récompense prête" : "Quête du jour"}
+                  </small>
+                  <strong>{world.questTitle}</strong>
+                  <span className="daily-track">
+                    <span>
+                      <span style={{ width: Math.min(100, (p.dailySteps / world.questGoal) * 100) + "%" }} />
+                    </span>
+                    {p.claimedQuest ? (
+                      <Check size={18} />
+                    ) : (
+                      fmt(Math.min(p.dailySteps, world.questGoal)) + " / " + fmt(world.questGoal)
+                    )}
+                  </span>
+                </span>
+                <ChevronRight size={19} />
+              </button>
+            )}
+            {!sea && (
+              <button type="button" className="star-link" onClick={openStars} aria-label="Constellations">
+                <Orbit />
+                <span>Constellations</span>
+                <b>{save.constellations.length}/7</b>
+                <ChevronRight size={16} />
+              </button>
+            )}
+            <div className="horizon">
+              {sea ? (
+                <button className="climate" onClick={() => showRoute(world)}>
+                  <Moon /> Marées <ChevronRight size={16} />
+                </button>
+              ) : (
+                <button
+                  className={climateAlert(save) ? "climate track-ready" : "climate"}
+                  onClick={() => open({ kind: "sky" })}
+                  aria-label="Éclairage et heure"
+                  title="Éclairage et heure"
+                >
+                  {twilight ? (
+                    <Moon />
+                  ) : world.ambient === "leaves" || world.ambient === "runes" ? (
+                    <Pixel name="sun" size={23} />
+                  ) : world.ambient === "rain" ? (
+                    <CloudRain />
+                  ) : world.ambient === "stars" || world.ambient === "fog" ? (
+                    <Moon />
+                  ) : (
+                    <CloudSun />
+                  )}
+                  {weather?.name ?? (phase === "day" ? world.weather : phases[phase])}
+                  <i />
+                  {weather?.temperature ?? world.temperature}
+                  <span>{twilight ? <Sun /> : <Moon />}</span>
+                </button>
+              )}
               <div className="scene-tools">
-                <TrailButton
-                  save={save}
-                  onField={() => {
-                    play(false);
-                    open({ kind: "field" });
-                  }}
-                />
+                {!sea && (
+                  <TrailButton
+                    save={save}
+                    onField={() => {
+                      play(false);
+                      open({ kind: "field" });
+                    }}
+                  />
+                )}
                 <button
                   className="round"
                   aria-label="Créer une carte postale"
@@ -687,11 +759,11 @@ export function GrandPasGameV2() {
                 </button>
               </div>
             </div>
-            {(route ? !remaining : pending || finished) && (
+            {(sea ? !remaining : route ? !remaining : pending || finished) && (
               <button
                 className="beacon"
                 onClick={() =>
-                  route
+                  sea || route
                     ? showRoute(world)
                     : pending
                       ? meet(pending)
@@ -702,13 +774,17 @@ export function GrandPasGameV2() {
               >
                 <Sparkles size={18} />
                 <span>
-                  {route
-                    ? "Les sept fils"
-                    : pending
-                      ? "Rencontre"
-                      : allDone
-                        ? "Porte de l’Aube"
-                        : "Étape terminée"}
+                  {sea
+                    ? save.oreane.solved
+                      ? "Phare rallumé"
+                      : destination
+                    : route
+                      ? "Les sept fils"
+                      : pending
+                        ? "Rencontre"
+                        : allDone
+                          ? "Porte de l’Aube"
+                          : "Étape terminée"}
                 </span>
                 <ChevronRight size={16} />
               </button>
@@ -716,7 +792,7 @@ export function GrandPasGameV2() {
             {immersive && mode !== "idle" && (
               <button className="live" onClick={() => play(!playing)}>
                 {playing ? <Pause /> : <Play />}
-                {modeName} · {fmt(p.steps)}
+                {modeName} · {fmt(sea ? traveled : p.steps)}
               </button>
             )}
           </section>
@@ -726,7 +802,7 @@ export function GrandPasGameV2() {
                 className="medal"
                 style={
                   {
-                    "--ring": Math.min(360, (save.stepsToday / DAILY_GOAL) * 360) + "deg",
+                    "--ring": Math.min(360, (save.stepsToday / goal) * 360) + "deg",
                   } as React.CSSProperties
                 }
               >
@@ -740,10 +816,10 @@ export function GrandPasGameV2() {
                 </span>
                 <span className="amount">
                   <b>{fmt(save.stepsToday)}</b>
-                  {save.stepsToday >= DAILY_GOAL ? (
+                  {save.stepsToday >= goal ? (
                     <Check size={18} aria-label="Objectif atteint" />
                   ) : (
-                    <span> / {fmt(DAILY_GOAL)}</span>
+                    <span> / {fmt(goal)}</span>
                   )}
                 </span>
                 <span className="step-help">
@@ -751,7 +827,7 @@ export function GrandPasGameV2() {
                     ? fmt(save.demoStepsToday) + " simulés"
                     : save.stepsToday > save.motionStepsToday
                       ? "Historique inclus"
-                      : save.stepsToday >= DAILY_GOAL
+                      : save.stepsToday >= goal
                         ? "Objectif atteint"
                         : "Objectif quotidien"}
                 </span>
@@ -768,19 +844,36 @@ export function GrandPasGameV2() {
                 </span>
               </button>
               <div className="milestones">
-                <Meter value={traveled} max={routeGoal} label={route ? destination : world.routeName} />
-                {world.milestones.map((name, n) => (
+                <Meter
+                  value={traveled}
+                  max={routeGoal}
+                  label={sea || route ? destination : world.routeName}
+                />
+                {(sea ? sea.milestones.map((n) => fmt(n) + " pas") : world.milestones).map((name, n) => (
                   <i
                     key={name}
                     title={name}
-                    className={traveled >= (routeGoal * n) / (world.milestones.length - 1) ? "reached" : ""}
+                    style={
+                      sea
+                        ? {
+                            position: "relative",
+                            left:
+                              100 * (sea.milestones[n] / routeGoal - n / (sea.milestones.length - 1)) + "%",
+                          }
+                        : undefined
+                    }
+                    className={
+                      traveled >= (sea?.milestones[n] ?? (routeGoal * n) / (world.milestones.length - 1))
+                        ? "reached"
+                        : ""
+                    }
                   />
                 ))}
               </div>
               <button
                 className="destination"
                 onClick={() =>
-                  route
+                  sea || route
                     ? showRoute(world)
                     : pending
                       ? meet(pending)
@@ -792,21 +885,27 @@ export function GrandPasGameV2() {
                 }
               >
                 <Sparkles size={16} />
-                {route
-                  ? route.path.sealed
-                    ? "Choisir un autre fil"
+                {sea
+                  ? save.oreane.solved
+                    ? "Revoir le dénouement"
                     : remaining
-                      ? (route.path.choice ? "Fil dans " : "Choix dans ") + fmt(remaining) + " pas"
-                      : route.path.choice
-                        ? "Nouer le fil"
-                        : "Choisir le chemin"
-                  : pending
-                    ? "Lire la rencontre"
-                    : allDone
-                      ? "La Porte de l’Aube"
-                      : goalReached
-                        ? "Explorer un autre monde"
-                        : (next ? "Rencontre dans " : "Arrivée dans ") + fmt(remaining) + " pas"}
+                      ? "Escale dans " + fmt(remaining) + " pas"
+                      : "Explorer l’escale"
+                  : route
+                    ? route.path.sealed
+                      ? "Choisir un autre fil"
+                      : remaining
+                        ? (route.path.choice ? "Fil dans " : "Choix dans ") + fmt(remaining) + " pas"
+                        : route.path.choice
+                          ? "Nouer le fil"
+                          : "Choisir le chemin"
+                    : pending
+                      ? "Lire la rencontre"
+                      : allDone
+                        ? "La Porte de l’Aube"
+                        : goalReached
+                          ? "Explorer un autre monde"
+                          : (next ? "Rencontre dans " : "Arrivée dans ") + fmt(remaining) + " pas"}
                 <ChevronRight size={15} />
               </button>
             </div>
@@ -847,7 +946,7 @@ export function GrandPasGameV2() {
                           aria-label="Simuler jusqu’à la prochaine étape"
                           title="Simuler jusqu’à la prochaine étape"
                           onClick={() =>
-                            route && !remaining
+                            (sea || route) && !remaining
                               ? showRoute(world)
                               : advance(remaining || Math.max(100, world.questGoal - p.dailySteps), "demo")
                           }
@@ -873,7 +972,16 @@ export function GrandPasGameV2() {
           }}
         />
       )}
-      {tab === "mondes" && <Worlds save={save} choose={choose} />}
+      {tab === "mondes" && (
+        <Worlds
+          save={save}
+          choose={choose}
+          sea={() => {
+            play(false);
+            open({ kind: "oreane" });
+          }}
+        />
+      )}
       {tab === "journal" && (
         <Journal save={save} claim={claim} openEncounter={meet} showRoute={showRoute} ending={showEnding} />
       )}
@@ -899,9 +1007,20 @@ export function GrandPasGameV2() {
             save,
             open: (page: Overlay) => {
               if (
-                ["boss", "cloud", "health", "echo", "field", "wardrobe", "hamlets", "global"].includes(
-                  page.kind,
-                )
+                [
+                  "climate",
+                  "scouts",
+                  "titans",
+                  "oreane",
+                  "boss",
+                  "cloud",
+                  "health",
+                  "echo",
+                  "field",
+                  "wardrobe",
+                  "hamlets",
+                  "global",
+                ].includes(page.kind)
               )
                 play(false);
               open(page);
@@ -919,6 +1038,12 @@ export function GrandPasGameV2() {
             eco,
             zoom,
             toggleDisplay,
+            haptics,
+            returnToRoad: () => {
+              play(false);
+              setSequence(0);
+              navigate("voyage");
+            },
             twilight,
             lightMode,
             changeLight,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Frame, Moon } from "lucide-react";
+import { paintSea } from "./seaArt";
 import { charts } from "./starCharts";
 import { embeddedArt } from "./Art";
 import { outfitSource } from "./DressedSprite";
@@ -16,7 +17,16 @@ import styles from "./postcard.module.css";
 
 const width = 1536;
 const height = 864;
-const ground = [712, 744, 708, 700, 672, 716, 684];
+const ground = [712, 744, 708, 700, 672, 716, 684, 652];
+const sea = {
+  id: "oreane",
+  image: "",
+  order: 8,
+  name: "Oréane",
+  routeName: "La mer suspendue",
+  accent: "#88f9ec",
+} as const;
+type Site = Universe | typeof sea;
 
 async function load(path: string) {
   const img = new Image();
@@ -26,13 +36,13 @@ async function load(path: string) {
 }
 
 // Reuse the exact mounted sprite. The expanded viewport preserves the
-// griffon's wing and the fox's high tail outside the original viewBox.
+// antlers, flame tails and wing tips of the final forms at five pixels per unit.
 async function mountImage(container: HTMLDivElement | null) {
   const shape = container?.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
   if (!shape) throw new Error("Monture absente");
-  shape.setAttribute("viewBox", "-6 -2 80 50");
-  shape.setAttribute("width", "400");
-  shape.setAttribute("height", "250");
+  shape.setAttribute("viewBox", "-8 -8 84 58");
+  shape.setAttribute("width", "420");
+  shape.setAttribute("height", "290");
   const source = new XMLSerializer().serializeToString(shape);
   return load("data:image/svg+xml," + encodeURIComponent(source));
 }
@@ -45,7 +55,7 @@ function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
   ctx.restore();
 }
 
-function inscribe(ctx: CanvasRenderingContext2D, world: Universe) {
+function inscribe(ctx: CanvasRenderingContext2D, world: Site) {
   ctx.shadowColor = "transparent";
   const shade = ctx.createLinearGradient(0, 0, 0, height);
   shade.addColorStop(0, "#09151e99");
@@ -87,17 +97,17 @@ function inscribe(ctx: CanvasRenderingContext2D, world: Universe) {
   sparkle(ctx, 100, 757, 16);
   ctx.fillText(world.routeName, 135, 770, 765);
 
-  // The seven inlaid stones mark the card's position in the collection.
-  for (let n = 1; n <= 7; n++) {
+  // The secret card adds one more stone to the original seven.
+  for (let n = 1; n <= Math.max(world.order, 7); n++) {
     ctx.fillStyle = n === world.order ? world.accent : "#fff3c994";
-    sparkle(ctx, 1206 + n * 34, 758, n === world.order ? 18 : 8);
+    sparkle(ctx, (world.order === 8 ? 1172 : 1206) + n * 34, 758, n === world.order ? 18 : 8);
   }
 }
 
 function paint(
   canvas: HTMLCanvasElement,
-  world: Universe,
-  panorama: HTMLImageElement,
+  world: Site,
+  panorama: HTMLImageElement[],
   sprite: HTMLImageElement,
   ally: HTMLImageElement | null,
   allyColor: string,
@@ -110,7 +120,8 @@ function paint(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas");
   ctx.save();
-  ctx.drawImage(panorama, 0, 0, width, height);
+  if (world.order === 8) ctx.imageSmoothingEnabled = false;
+  for (const layer of panorama) ctx.drawImage(layer, 0, 0, width, height);
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, night ? "#101341d9" : "#ffd18814");
   sky.addColorStop(0.55, night ? "#5c3c8738" : "#fffcd400");
@@ -140,7 +151,7 @@ function paint(
     // Frame two is the same seated torso as the in-game rider.
     const cell = sprite.naturalWidth / 4;
     ctx.drawImage(sprite, cell, 0, cell, sprite.naturalHeight * 0.66, x - 92, y - 345, 184, 246);
-    ctx.drawImage(mount, x - 200, y - 235, 400, 250);
+    ctx.drawImage(mount, x - 210, y - 265, 420, 290);
   } else {
     ctx.drawImage(sprite, 0, 0, sprite.width / 4, sprite.height, x - 110, y - 382, 220, 440);
   }
@@ -182,15 +193,27 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
   const [night, setNight] = useState(twilight);
   const [frame, setFrame] = useState(true);
   const [result, setResult] = useState<{ key: string; url: string }>();
-  const world = UNIVERSE_BY_ID[save.activeUniverseId];
+  const world = save.oreane.active ? sea : UNIVERSE_BY_ID[save.activeUniverseId];
+  const route = save.oreane.choices.join("");
+  const solved = save.oreane.solved;
   const companion = activeCompanion(save);
   const aura = save.aura ? charts[save.aura].color : "";
   const allyRank = companion ? rankOf(save.rpg.bonds[companion]) : 0;
   const mount = save.workshop.mount;
   const rank = mount ? mountRank(save.workshop, mount) : 0;
-  const key = [world.id, night, frame, companion, allyRank, mount, rank, aura, outfitKey(save.wardrobe)].join(
-    "-",
-  );
+  const key = [
+    world.id,
+    route,
+    solved,
+    night,
+    frame,
+    companion,
+    allyRank,
+    mount,
+    rank,
+    aura,
+    outfitKey(save.wardrobe),
+  ].join("-");
   const ready = result?.key === key;
   const url = ready ? result.url : "";
 
@@ -199,7 +222,7 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
     let blobUrl = "";
     async function render() {
       const [art, hero, ally, animal] = await Promise.all([
-        load(world.image),
+        Promise.all((world.id === "oreane" ? paintSea(route, solved) : [world.image]).map(load)),
         outfitSource(save.wardrobe).then(load),
         companion ? load(companionSprite(companion)) : null,
         mount ? mountImage(steed.current) : null,
@@ -232,11 +255,11 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       live = false;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [aura, companion, allyRank, mount, frame, key, night, world, save.wardrobe]);
+  }, [route, solved, aura, companion, allyRank, mount, frame, key, night, world, save.wardrobe]);
 
   return (
     <>
-      <div className="eyebrow">Souvenir · {world.order} / 7</div>
+      <div className="eyebrow">Souvenir · {world.order === 8 ? "Monde secret" : world.order + " / 7"}</div>
       <h2>Carte postale</h2>
       {mount && (
         <div hidden ref={steed}>

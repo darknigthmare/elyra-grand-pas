@@ -268,7 +268,7 @@ export function tickRpg(save: GameSave, delta: number): GameSave {
 }
 
 export function accompany(save: GameSave, id: FriendId | null) {
-  if (save.rpg.battle || (id && !recruitable(save, id))) return save;
+  if (save.rpg.battle || (id && (save.scouts.active?.friend === id || !recruitable(save, id)))) return save;
   return update(save, { companion: id });
 }
 

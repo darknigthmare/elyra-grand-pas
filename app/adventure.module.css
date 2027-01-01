@@ -580,3 +580,92 @@
     animation: none;
   }
 }
+.root > .tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.root > .tabs button {
+  padding: 5px 2px;
+}
+@media (max-width: 478px) {
+  .root > .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.trail {
+  position: relative;
+  margin: 0 14px;
+  height: 92px;
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  gap: 7px;
+}
+.track {
+  position: relative;
+  margin: 0 0 19px 9px;
+  border-radius: 6px;
+  height: 4px;
+  background: #070d18b3;
+  box-shadow: 0 0 0 1px #ffdb9375;
+}
+.track > div:first-child {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--glow);
+}
+.track > i {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(45deg);
+  top: 50%;
+  border: 2px solid #ffdc92;
+  width: 10px;
+  height: 10px;
+  background: #061225;
+}
+.track > i[data-reached="true"] {
+  background: var(--glow);
+}
+.scout {
+  position: absolute;
+  width: 52px;
+  bottom: 11px;
+  transform: translateX(-50%);
+}
+.scout .pet {
+  animation: float 3s ease-in-out infinite;
+}
+.trail svg {
+  margin-bottom: 5px;
+  width: 38px;
+  filter: drop-shadow(0 2px 3px #000);
+}
+.routes {
+  display: grid;
+  gap: 4px;
+  margin: 9px 0;
+}
+.routes button {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  padding: 5px 10px;
+  gap: 8px;
+  background: #0c193080;
+  color: #e6ecf5;
+  border: 1px solid #71819d4b;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 750;
+}
+.routes small {
+  white-space: nowrap;
+}
+.receipt:not(:empty) {
+  margin: 10px 0;
+  border-radius: 10px;
+  padding: 6px 12px;
+  background: #132d39;
+  color: #b6fdd0;
+  font-size: 14px;
+  font-weight: 700;
+}

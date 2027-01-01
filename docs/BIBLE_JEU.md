@@ -31,12 +31,19 @@ Le joueur doit pouvoir marcher les yeux levés. Un événement facultatif ne for
 - Le [vestiaire](VESTIAIRE.md) change la silhouette du héros et son portrait. Les tenues sont cosmétiques et se débloquent par la distance parcourue. Les équipements de combat conservent leurs effets.
 - L’[expédition mondiale](EXPEDITION_MONDIALE.md) révèle quatre chapitres par mois. Elle se joue sur inscription, indépendamment des expéditions privées et des guildes. Aucune fin personnelle n’en dépend.
 
+### Les racines du ciel
+
+- La restauration des sept habitats ouvre [Oréane](OREANE.md), la mer suspendue entre les racines du Grand Arbre. Le voyageur y suit la barque de Lume. La barque, la volière et les jardins donnent chacun le choix de prendre un détour. Les deux premières décisions déterminent le code du phare, la dernière choisit le dénouement. Cette aventure reste indépendante des sept traces et de la seconde traversée.
+- Dans le [Chant des titans](TITANS.md), la marche et l’entraide apaisent Orme-Lune, Syrme et Azuréon. À l’arrêt, le groupe lit les ripostes, construit des enchaînements et se transmet la parole. La défaite autorise une reprise immédiate.
+- Les [oiseaux migrateurs](CLIMAT.md) et les phénomènes météo enrichissent les sept sentiers. Un passage découvert reste accessible. Chaque compagnon peut rapporter trois souvenirs en [éclaireur](ECLAIREURS.md). Le musée réunit les trésors, rencontres, photographies et trophées personnels.
+- Le calendrier additionne les sources du jour et conserve les objectifs quotidiens. La marche garde la même valeur quel que soit l’objectif personnel. Les vibrations sont facultatives et les repères visuels restent disponibles.
+
 ### Les chemins au-delà de la Porte
 
-Le sol avance à chaque pas accepté, même après la dernière borne et sur un fil déjà noué. Le paysage et les trois plans d’objets suivent une seule caméra. Le jeu réduit les animations sur demande et positionne immédiatement le décor après une longue marche importée. La météo réelle est facultative sur le web et sans effet sur la progression.
+Le sol avance à chaque pas accepté, même après la dernière borne et sur un fil déjà noué. Le paysage et les trois plans d’objets suivent une seule caméra. Le jeu réduit les animations sur demande et positionne immédiatement le décor après une longue marche importée. Sur le web, la météo réelle facultative influence la volée visible. Tous les oiseaux peuvent être découverts avec le climat du monde.
 
 - Sur les [sept îles](EXPLORATION.md), le joueur choisit librement son chemin entre les cristaux. Les pas de la campagne donnent accès aux fragments de récit. Le donjon à trois étages change chaque lundi. Les déplacements sur une carte ne modifient jamais le compteur.
-- [L’atelier](FORGE.md) transforme les ressources de marche en équipement, potions et enchantements. Six points au maximum peuvent être répartis entre neuf talents. Les trois montures évoluent à 900 et 3 200 pas en selle. Un duel conserve les bonus présents à son ouverture.
+- [L’atelier](FORGE.md) transforme les ressources de marche en équipement, potions et enchantements. Six points au maximum peuvent être répartis entre neuf talents. Les trois montures évoluent à 900, 3 200 et 6 400 pas en selle. Un duel conserve les bonus présents à son ouverture.
 - Une [guilde](GUILDES.md) réunit jusqu’à douze joueurs. La marche des membres soutient deux bâtiments communs et donne des charges pour les raids. Un autre joueur peut enchaîner son attaque après un Écho. Les défaites des trois colosses marquent une progression collective, indépendante de la Porte.
 - Après une première fin, **Les sept fils** propose une nouvelle route par monde, de 1 000 à 2 200 pas par tranches de 200. À mi-chemin, le joueur prend une décision définitive. Un détour coûte 400 pas supplémentaires et révèle un secret. Chaque fil noué donne une fois 20 feuilles et 2 étincelles, ou 4 en cas de détour. Les sept fils permettent de choisir entre deux dénouements. Les sept secrets ouvrent un troisième choix. La première fin, les objets, les liens et le journal restent acquis.
 

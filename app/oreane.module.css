@@ -1,0 +1,94 @@
+.log {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.log h2,
+.log p {
+  margin: 0;
+}
+.log small {
+  color: #bbceda;
+  font-size: 0.86rem;
+}
+.place,
+.tide,
+.memory,
+.notes button {
+  border-radius: 13px;
+  border: 1px solid #96cdff40;
+  background: #09172988;
+}
+.place {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 7px;
+  padding: 13px;
+  color: #ffe4a8;
+}
+.place span {
+  flex: 1;
+}
+.place b,
+.memory strong {
+  font-size: 0.83rem;
+  color: #97ead9;
+}
+.place:disabled {
+  opacity: 0.68;
+}
+.tide {
+  padding: 15px;
+  background:
+    radial-gradient(circle at 54% 115%, #fff5b4 0 6%, #6aaaca88 7% 13%, transparent 55%),
+    linear-gradient(167deg, #152044, #553b7d 60%, #195180);
+  text-align: center;
+}
+.tide div,
+.notes,
+.prize {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.tide div {
+  margin-bottom: 14px;
+  font-size: clamp(0.65rem, 2.4vw, 0.85rem);
+  flex-wrap: wrap;
+}
+.tide span {
+  color: #dfebff;
+  font-weight: 700;
+}
+.tide span[data-lit="true"] {
+  color: #ffdc82;
+}
+.notes button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 11px 3px;
+  color: #ffdc94;
+  flex: 1;
+  font-size: 0.83rem;
+}
+.notes button:hover,
+.place:hover {
+  background: #364570;
+}
+.memory {
+  padding: 13px;
+  display: grid;
+  gap: 12px;
+}
+.memory p {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.prize {
+  color: #f6dfa7;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}

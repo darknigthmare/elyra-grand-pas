@@ -20,6 +20,7 @@ private struct GameView: UIViewRepresentable {
         let bridge = context.coordinator
         config.userContentController.add(bridge, name: "elyraHealth")
         config.userContentController.add(bridge, name: "elyraExport")
+        config.userContentController.add(bridge, name: "elyraHaptics")
         let view = WKWebView(frame: .zero, configuration: config)
         view.isOpaque = false
         view.backgroundColor = UIColor(red: 0.03, green: 0.06, blue: 0.12, alpha: 1)
@@ -72,6 +73,16 @@ private struct GameView: UIViewRepresentable {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame, message.webView?.url == page,
                   let body = message.body as? [String: Any] else { return }
+            if message.name == "elyraHaptics" {
+                guard UIApplication.shared.applicationState == .active else { return }
+                switch body["kind"] as? String {
+                case "discovery": UISelectionFeedbackGenerator().selectionChanged()
+                case "success": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                case "gate": UINotificationFeedbackGenerator().notificationOccurred(.success)
+                default: break
+                }
+                return
+            }
             if message.name == "elyraExport" { share(body); return }
             guard message.name == "elyraHealth", let id = body["id"] as? Int,
                   let authorize = body["authorize"] as? Bool, let since = body["since"] as? String else { return }

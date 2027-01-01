@@ -2197,6 +2197,12 @@ dialog[data-page="film"] .sheet {
   }
 }
 dialog:is(
+  [data-page="titans"],
+  [data-page="scouts"],
+  [data-page="climate"],
+  [data-page="oreane"],
+  [data-page="calendar"],
+  [data-page="museum"],
   [data-page="field"],
   [data-page="codex"],
   [data-page="global"],
@@ -2281,4 +2287,17 @@ dialog[data-page="film"] .voice-ctl:has(span) {
     font-size: 13px;
     padding: 3px;
   }
+}
+dialog:is([data-page="calendar"], [data-page="oreane"]) {
+  --panel-width: 590px;
+}
+dialog[data-page="museum"] {
+  --panel-width: 720px;
+}
+dialog:is([data-page="climate"], [data-page="scouts"], [data-page="titans"]) {
+  --panel-width: 790px;
+}
+.climate.track-ready {
+  border-color: #f8cc6f;
+  box-shadow: 0 0 0 2px #ffc9563d;
 }

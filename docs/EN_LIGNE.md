@@ -12,6 +12,10 @@ Ces fonctions facultatives utilisent la version web hébergée. Ouvrez la même 
 
 Après un import manuel ou une réinitialisation locale, vérifiez la version voulue dans **Comparer**. **Gérer mes données** permet d’oublier la connexion sur cet appareil ou de supprimer la copie en ligne. Les copies locales restent disponibles.
 
+Les données du calendrier local au-delà de sept jours restent sur l’appareil. Pour les conserver avant une restauration, utilisez **Réglages → Exporter** et gardez le fichier JSON privé. Les comptes cumulés et l’objectif courant restent dans le coffre.
+
+Pour former un cercle et apaiser un géant, consultez le [Chant des titans](TITANS.md). Le code de ce cercle est indépendant du code d’expédition.
+
 ## Organiser une expédition
 
 Dans **Aventures → Expéditions**, choisissez un pseudo et une destination. Le gué demande 2 000 pas, la veille 10 000, le relais 32 000 et les arches 100 000. Le mode **Marche** compte les pas détectés uniquement. Le mode **Découverte** accueille aussi les pas simulés et les affiche séparément.

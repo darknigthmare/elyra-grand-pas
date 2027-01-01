@@ -1,0 +1,462 @@
+/* Birds cross above the walker, remaining out of the quest and tool areas. */
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.bird,
+.omen {
+  display: block;
+  filter: drop-shadow(0 2px 2px #07111c80);
+}
+.bird {
+  width: 100%;
+  height: auto;
+}
+.down {
+  opacity: 0;
+}
+.sky[data-quiet="false"] .up,
+.panel[data-quiet="false"] .cover .up {
+  animation: stroke 1.65s steps(1) infinite;
+}
+.sky[data-quiet="false"] .down,
+.panel[data-quiet="false"] .cover .down {
+  animation: returnStroke 1.65s steps(1) infinite;
+}
+@keyframes stroke {
+  0%,
+  30%,
+  90% {
+    opacity: 1;
+  }
+  15%,
+  75% {
+    opacity: 0;
+  }
+}
+@keyframes returnStroke {
+  0%,
+  30%,
+  90% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+}
+.sky .omen {
+  position: absolute;
+  top: 12%;
+  left: 32%;
+  width: min(45cqw, 65cqh);
+  opacity: 0.86;
+  filter: drop-shadow(0 0 8px #f3e8b6a6);
+}
+.flock {
+  position: absolute;
+  top: 23%;
+  left: 49%;
+  width: clamp(75px, min(20cqw, 26cqh), 230px);
+  aspect-ratio: 2.7;
+  filter: drop-shadow(0 0 5px #fff3b76b);
+}
+.flock .bird {
+  width: 39%;
+  position: absolute;
+  top: 15%;
+  right: 0;
+}
+.flock .bird:nth-of-type(2) {
+  width: 29%;
+  right: 45%;
+  top: -19%;
+  opacity: 0.94;
+}
+.flock .bird:nth-of-type(3) {
+  width: 24%;
+  right: 75%;
+  top: 38%;
+  opacity: 0.85;
+}
+.sky[data-quiet="false"] .flock {
+  animation: glide 14s ease-in-out infinite alternate;
+}
+.sky[data-tracking="true"] .bird:first-child {
+  filter: drop-shadow(0 0 5px #ffec91);
+}
+.sky[data-tracking="true"] .bird:not(:first-child) {
+  opacity: 0.55;
+}
+@keyframes glide {
+  0% {
+    transform: translate(-50%, 27%);
+  }
+  40% {
+    transform: translate(-14%, -6%);
+  }
+  72% {
+    transform: translate(24%, 18%);
+  }
+  100% {
+    transform: translate(48%, 1%);
+  }
+}
+.markers {
+  position: absolute;
+  inset: 44% 0 auto;
+  width: 100%;
+  height: 38%;
+  fill: var(--glow);
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+@media (max-width: 680px) {
+  .sky .omen {
+    width: 84cqw;
+    top: 24%;
+    left: 10%;
+  }
+  .flock {
+    left: 45%;
+    top: 37%;
+  }
+}
+@media (max-height: 520px) {
+  .flock {
+    top: 32%;
+    left: 67%;
+    width: 14cqw;
+  }
+  .sky .omen {
+    top: 8%;
+    width: min(40cqw, 66cqh);
+  }
+}
+@container (height < 530px) and (aspect-ratio < 1 / 1) {
+  .flock {
+    left: 64%;
+    top: 42%;
+    width: 21cqw;
+  }
+  .sky .omen {
+    width: 60cqw;
+    left: 29%;
+    top: 29%;
+    opacity: 0.62;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flock,
+  .bird * {
+    animation: none !important;
+  }
+}
+
+/* The field notebook shares the frame and focus management of GameDialog. */
+:global(dialog):has(.panel) {
+  width: min(600px, calc(100% - 24px));
+  --pad: clamp(14px, 2.4vw, 25px);
+}
+.panel {
+  min-width: 0;
+  container-type: inline-size;
+}
+.panel h2 {
+  margin-top: 5px;
+  padding-right: 37px;
+}
+.panel h3 {
+  color: var(--light);
+  font-size: clamp(17px, 4cqw, 22px);
+  margin: 9px 0;
+}
+.panel p {
+  margin: 5px 0 12px;
+  line-height: 1.45;
+  font-size: 15px;
+}
+.panel .tip {
+  color: #bfcfd6;
+  font-size: 14px;
+  margin: 13px 0 0;
+}
+.tabs,
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  gap: 4px;
+  background: #061526b5;
+  border-radius: 14px;
+  margin-bottom: 13px;
+}
+.tabs button,
+.strip button {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #cedbe3;
+}
+.tabs button[aria-pressed="true"],
+.strip button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #345064, #203951);
+  border-color: #eed6a776;
+  color: #ffdf91;
+}
+.tabs i {
+  position: absolute;
+  top: -5px;
+  right: 1px;
+  color: var(--gold);
+  font-style: normal;
+}
+.report:not(:empty) {
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  background: #0c383e;
+  color: #a0f7cb;
+  font-size: 14px;
+}
+.cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  isolation: isolate;
+  position: relative;
+  border-radius: 14px;
+  min-height: clamp(125px, 36cqw, 200px);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px #ffedbe4a;
+  background:
+    linear-gradient(#07152428 25%, #0715240a 50%, #061123be 98%),
+    var(--art) 50% 45% / cover;
+}
+.cover span {
+  position: relative;
+  font-weight: 850;
+  font-size: 14px;
+  margin: 12px;
+  text-shadow: 0 2px 4px #071121;
+  padding-right: 8px;
+  z-index: 1;
+}
+.cover .bird,
+.cover .omen {
+  position: absolute;
+  inset: 0 0 14%;
+  margin: auto;
+  height: 68%;
+  width: auto;
+  max-width: 80%;
+  filter: drop-shadow(0 0 7px #fff6cf91) drop-shadow(0 3px 4px #08152799);
+}
+.cover .omen {
+  height: 79%;
+  max-width: 95%;
+}
+.row,
+.meter > div:first-child,
+.route > span,
+.skyLink,
+.record summary,
+.forecast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: space-between;
+}
+.row {
+  margin: 8px 0;
+}
+.row h3 {
+  margin: 5px 0;
+}
+.row strong {
+  font-size: 15px;
+}
+.count,
+.skyLink,
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--gold);
+  font-size: 14px;
+}
+.forecast {
+  justify-content: flex-start;
+  margin-top: 17px;
+  border-radius: 12px;
+  background: #263e533f;
+  box-shadow: inset 0 0 0 1px #9dc6d923;
+  padding: 9px 10px;
+}
+.forecast .bird {
+  width: 49px;
+}
+.forecast span {
+  font-weight: 770;
+}
+.forecast small,
+.record small {
+  display: block;
+  font-size: 13px;
+  color: #bccfdd;
+  font-weight: 650;
+}
+.skyLink {
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 5px;
+  border-top: 1px solid #d5f3ff26;
+}
+.skyLink svg:last-child {
+  margin-left: auto;
+}
+.meter {
+  margin: 14px 0;
+  font-size: 14px;
+}
+.meter > div:first-child {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.meter [role="progressbar"] {
+  background: #030f1c;
+  box-shadow: inset 0 0 0 1px #ebf9ec2b;
+  margin-top: 7px;
+  height: 8px;
+  border-radius: 5px;
+}
+.meter [role="progressbar"] span {
+  display: block;
+  background: var(--glow);
+  height: 100%;
+  border-radius: inherit;
+}
+.strip {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+}
+.strip button {
+  min-height: 46px;
+  background: #1b3347;
+  padding: 2px;
+}
+.strip [data-found="false"] .bird {
+  filter: brightness(0.38) grayscale(0.8);
+}
+.chart {
+  background: #061526a6;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 0 0 9px;
+}
+.route,
+.secondary,
+.record {
+  display: block;
+  color: #ebf9ee;
+  border-radius: 12px;
+  border: 1px solid #cce9f434;
+  margin: 9px 0;
+  padding: 10px 12px;
+  width: 100%;
+  background: linear-gradient(120deg, #1d374d, #16283c);
+}
+.route > span:first-child {
+  font-weight: 800;
+  text-align: left;
+}
+.route > span:first-child svg {
+  margin-left: auto;
+}
+.route > span:last-child {
+  margin: 5px 0 0 31px;
+  font-size: 14px;
+  color: #c5dbe2;
+}
+.route i {
+  color: #081424;
+  font-style: normal;
+  text-align: center;
+  border-radius: 50%;
+  width: 22px;
+  line-height: 22px;
+  flex: none;
+  background: var(--glow);
+}
+.entry {
+  border-inline-start: 2px solid var(--glow);
+  padding-left: 12px;
+  margin-block: 14px;
+}
+.entry strong {
+  color: #bff3dd;
+}
+.record {
+  padding: 0 10px;
+}
+.record summary {
+  list-style: none;
+  min-height: 54px;
+  padding: 7px 0;
+  line-height: 1.32;
+}
+.record summary::-webkit-details-marker {
+  display: none;
+}
+.record summary span {
+  margin-right: auto;
+}
+.record[open] summary svg:last-child {
+  rotate: 90deg;
+}
+.secondary {
+  display: flex;
+  justify-content: center;
+  color: var(--gold);
+}
+.panel button:hover:not(:disabled),
+.record summary:hover {
+  filter: brightness(1.15);
+}
+@container (max-width:390px) {
+  .tabs button {
+    font-size: 14px;
+  }
+  .strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .strip button {
+    min-height: 44px;
+  }
+  .strip .bird {
+    width: 45px;
+  }
+  .route {
+    padding: 10px;
+  }
+  .route > span:last-child {
+    margin-left: 0;
+  }
+  .row :global(.voice-ctl) span {
+    display: none;
+  }
+  .row :global(.voice-ctl) {
+    min-width: 44px;
+  }
+  .panel :global(.gold) {
+    padding: 9px 10px;
+    font-size: 15px;
+  }
+}

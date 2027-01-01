@@ -30,13 +30,21 @@ Le premier point arrive à 600 pas, puis tous les 2 400 pas. À 12 600 pas, vous
 
 ## Voyager en selle
 
-| Monture | Déblocage | Effet des trois formes |
+| Monture | Déblocage | Effet des quatre formes |
 | --- | ---: | --- |
-| Fougère, cerf | 600 pas | +2, +4 puis +6 PV |
-| Braise, renard | 6 400 pas | +2, +4 puis +6 à la déferlante |
-| Nacre, griffon | 14 400 pas | +2, +4 puis +6 dégâts avec le compagnon |
+| Fougère, cerf | 600 pas | +2, +4, +6 puis +8 PV |
+| Braise, renard | 6 400 pas | +2, +4, +6 puis +8 à la déferlante |
+| Nacre, griffon | 14 400 pas | +2, +4, +6 puis +8 dégâts avec le compagnon |
 
-Seule la monture active tisse un lien. Les deux évolutions se produisent à 900 et 3 200 pas partagés. Revenir à pied suspend ce lien et le bonus. Aucun multiplicateur ne modifie la distance parcourue.
+Seule la monture active tisse un lien. Les trois évolutions surviennent à 900, 3 200 et 6 400 pas en selle, pour chaque animal séparément. Revenir à pied suspend le lien et le bonus. Aucun multiplicateur ne modifie la distance parcourue. Les parties antérieures conservent leur lien jusqu’à l’ancien plafond de 3 200 pas et progressent ensuite avec les nouveaux pas.
+
+| Monture | Départ | 900 pas | 3 200 pas | 6 400 pas |
+| --- | --- | --- | --- | --- |
+| Fougère | Faon des bois | Cerf d’émeraude | Roi sylvestre | Cerf des floraisons |
+| Braise | Renardeau | Renard ardent | Flamme à trois queues | Renard des cinq feux |
+| Nacre | Oisillon | Griffon d’opale | Maître des nuages | Griffon des aurores |
+
+Touchez une vignette pour prévisualiser une forme. La tenue, la progression et les caractéristiques en combat restent inchangées pendant l’essayage. Le sentier et les cartes postales montrent la dernière forme acquise. La troisième transformation ouvre un trophée permanent au musée. Les [éclaireurs](ECLAIREURS.md) poursuivent leur expédition pendant vos trajets en selle.
 
 L’équipement et les talents sont verrouillés pendant un duel. Si la monture évolue pendant une marche, le nouveau bonus prend effet au duel suivant. Le journal de combat reconstitue la vie, la concentration et les actions déjà jouées lors du chargement.
 

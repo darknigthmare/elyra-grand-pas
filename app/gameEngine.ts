@@ -6,6 +6,12 @@ import {
   type Universe,
   type UniverseId,
 } from "./gameData";
+import { type Activity, activitySave, archiveDay, creditPastDay } from "./activity";
+import { type Titans, normalizeTitans } from "./titans";
+import { type Scouts, createScouts, normalizeScouts } from "./scouts";
+import { type Climate, climateSave, tickClimate } from "./climate";
+import { type Oreane, normalizeOreane } from "./oreane";
+import { normalizeDisplay } from "./museum";
 import { normalizeWilds, tickWilds, type Wilds } from "./wilds";
 import { normalizeHamlets, type Hamlets } from "./hamlets";
 import { normalizeWardrobe, type Wardrobe } from "./wardrobe";
@@ -27,7 +33,7 @@ import { charts, solved } from "./starCharts";
 
 export const STORAGE_KEY_V1 = "elyra-grand-pas-v1";
 export const STORAGE_KEY_V2 = "elyra-grand-pas-v2";
-export const DAILY_GOAL = 5000;
+export { defaultGoal as DAILY_GOAL } from "./activity";
 export const WORLD_REWARD = { leaves: 80, sparks: 8 } as const;
 export const STAR_REWARD = { leaves: 12, sparks: 2 } as const;
 export type UpgradeKind = "refuge" | "observatory";
@@ -77,6 +83,12 @@ export type GameSave = {
   hamlets: Hamlets;
   wardrobe: Wardrobe;
   wilds: Wilds;
+  activity: Activity;
+  oreane: Oreane;
+  showcases: string[];
+  scouts: Scouts;
+  climate: Climate;
+  titans: Titans;
 };
 
 type LegacySave = {
@@ -202,6 +214,12 @@ export function createDefaultSave(dateKey = localDateKey()): GameSave {
     ending: null,
     activeUniverseId: "vallee-elyra",
     worldProgress,
+    activity: activitySave(),
+    oreane: normalizeOreane(),
+    showcases: [],
+    scouts: createScouts(),
+    climate: climateSave(),
+    titans: normalizeTitans(undefined, 0),
     wilds: normalizeWilds(undefined, { totalSteps: 0, worldProgress, dateKey }),
     wardrobe: normalizeWardrobe(undefined, 0),
     hamlets: normalizeHamlets(undefined, dateKey),
@@ -234,6 +252,7 @@ export function migrateLegacySave(raw: LegacySave, dateKey = localDateKey()): Ga
   save.exploration = normalizeExploration(undefined, save);
   save.rpg = normalizeRpg(undefined, save);
   save.wilds = normalizeWilds(undefined, save);
+  save.titans = normalizeTitans(undefined, save.totalSteps);
   return reconcileEncounterState(save);
 }
 
@@ -322,6 +341,12 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
     village: villageSave(),
     season: seasonSave(value.season, savedDateKey),
     movies: seenMovies(value.movies),
+    activity: activitySave(value.activity, normalizeHealth(value.health), savedDateKey),
+    oreane: normalizeOreane(),
+    showcases: [],
+    scouts: createScouts(),
+    climate: climateSave(value.climate),
+    titans: normalizeTitans(value.titans, totalSteps),
     wilds: normalizeWilds(value.wilds, { totalSteps, worldProgress, dateKey: savedDateKey }),
     hamlets: normalizeHamlets(value.hamlets, savedDateKey),
     wardrobe: normalizeWardrobe(value.wardrobe, totalSteps),
@@ -331,28 +356,36 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
   });
   normalized.village = villageSave(value.village, normalized.resolvedEncounters, normalized.season);
   normalized.rpg = normalizeRpg(value.rpg, normalized);
+  normalized.scouts = normalizeScouts(value.scouts, normalized);
+  normalized.oreane = normalizeOreane(value.oreane, normalized);
   const save = refreshDay(normalized, dateKey);
   const restored = value.ending ? finishJourney(save, value.ending) : save;
-  return { ...restored, echo: normalizeEcho(value.echo, !!restored.ending) };
+  const result = { ...restored, echo: normalizeEcho(value.echo, !!restored.ending) };
+  if (result.oreane.active) result.echo.active = false;
+  result.showcases = normalizeDisplay(value.showcases, result);
+  return result;
 }
 
 export function refreshDay(save: GameSave, dateKey = localDateKey()): GameSave {
   if (save.dateKey === dateKey) return save;
+  // A time-zone change can revisit a civil date already seen by this save.
+  const [stepsToday, motionStepsToday, demoStepsToday] = save.activity.days[dateKey] ?? [0, 0, 0];
   const worldProgress = emptyWorldProgress();
   for (const { id } of UNIVERSES) worldProgress[id].steps = save.worldProgress[id].steps;
   return {
     ...save,
     dateKey,
+    activity: archiveDay(save, dateKey),
     season: seasonSave(save.season, dateKey),
     hamlets: normalizeHamlets(save.hamlets, dateKey),
     exploration: normalizeExploration(save.exploration, {
       totalSteps: save.totalSteps,
       dateKey,
-      stepsToday: 0,
+      stepsToday,
     }),
-    stepsToday: 0,
-    demoStepsToday: 0,
-    motionStepsToday: 0,
+    stepsToday,
+    demoStepsToday,
+    motionStepsToday,
     worldProgress,
   };
 }
@@ -440,6 +473,8 @@ export function addStepsToSave(
   const prior = save.health[creditedDate] ?? (today ? save.motionStepsToday : 0);
   const next = reconcileEncounterState({
     ...save,
+    activity: today ? save.activity : creditPastDay(save, creditedDate, safeAmount),
+    oreane: save.oreane.active ? { ...save.oreane, steps: save.oreane.steps + safeAmount } : save.oreane,
     exploration:
       creditedDate < save.exploration.week
         ? { ...save.exploration, baseline: save.exploration.baseline + safeAmount }
@@ -468,7 +503,10 @@ export function addStepsToSave(
     },
   });
   const updated = tickRpg(awardCompletion(save, next, universe), safeAmount);
-  return tickWilds(tickEcho(tickWorkshop(updated, safeAmount), safeAmount), safeAmount);
+  return tickClimate(
+    tickWilds(tickEcho(tickWorkshop(updated, safeAmount), safeAmount), safeAmount),
+    safeAmount,
+  );
 }
 
 export function selectUniverse(save: GameSave, universeId: UniverseId): GameSave {

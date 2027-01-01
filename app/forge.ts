@@ -8,7 +8,7 @@ export const mounts = {
     color: "#9affcb",
     world: "vallee-elyra",
     effect: "PV",
-    forms: ["Faon des bois", "Cerf d’émeraude", "Roi sylvestre"],
+    forms: ["Faon des bois", "Cerf d’émeraude", "Roi sylvestre", "Cerf des floraisons"],
     story: "Il connaît les gués secrets de la vallée. Une branche fleurit sur ses bois à chaque passage.",
   },
   ash: {
@@ -18,7 +18,7 @@ export const mounts = {
     color: "#ffb266",
     world: "royaumes-couronne",
     effect: "déferlante",
-    forms: ["Renardeau", "Renard ardent", "Flamme à trois queues"],
+    forms: ["Renardeau", "Renard ardent", "Flamme à trois queues", "Renard des cinq feux"],
     story: "Les sentinelles d’Auréal suivent ses étincelles pour rentrer au château avant la nuit.",
   },
   mist: {
@@ -28,13 +28,14 @@ export const mounts = {
     color: "#d1b3ff",
     world: "helios-9",
     effect: "dégâts du compagnon",
-    forms: ["Oisillon", "Griffon d’opale", "Maître des nuages"],
+    forms: ["Oisillon", "Griffon d’opale", "Maître des nuages", "Griffon des aurores"],
     story: "Il suit le sillage des étoiles. Son chant rassure même les compagnons les plus timides.",
   },
 } as const;
 export type MountId = keyof typeof mounts;
 export const mountIds = Object.keys(mounts) as MountId[];
-export const bondRanks = [0, 900, 3200];
+export const bondRanks = [0, 900, 3200, 6400];
+const bondCap = bondRanks[bondRanks.length - 1];
 export const branches = [
   {
     name: "Lame",
@@ -119,7 +120,10 @@ export function spare({ totalSteps, workshop }: GameSave) {
   return talentPoints(totalSteps) - workshop.talents.reduce((n, r) => n + r, 0);
 }
 export function mountRank(w: Workshop, id: MountId) {
-  return w.bond[id] >= bondRanks[2] ? 2 : w.bond[id] >= bondRanks[1] ? 1 : 0;
+  for (let rank = bondRanks.length - 1; rank > 0; rank--) {
+    if (w.bond[id] >= bondRanks[rank]) return rank;
+  }
+  return 0;
 }
 export function isMounted({ workshop }: GameSave) {
   return !!workshop.mount;
@@ -160,10 +164,7 @@ export function normalizeWorkshop(raw: unknown, { totalSteps }: Pick<GameSave, "
   for (const id of mountIds) {
     if (mounts[id].unlock > totalSteps) continue;
     if (id === w.mount) result.mount = id;
-    const bond = limit(
-      w.bond?.[id],
-      Math.min(bondRanks[2], totalSteps - mounts[id].unlock, totalSteps - trained),
-    );
+    const bond = limit(w.bond?.[id], Math.min(bondCap, totalSteps - mounts[id].unlock, totalSteps - trained));
     result.bond[id] = bond;
     trained += bond;
   }
@@ -182,8 +183,8 @@ function change(save: GameSave, delta: Partial<Workshop>): GameSave {
 }
 export function tickWorkshop(save: GameSave, delta: number): GameSave {
   const { mount, bond } = save.workshop;
-  if (!mount || bond[mount] >= bondRanks[2] || !Number.isSafeInteger(delta) || delta <= 0) return save;
-  return change(save, { bond: { ...bond, [mount]: Math.min(bondRanks[2], bond[mount] + delta) } });
+  if (!mount || bond[mount] >= bondCap || !Number.isSafeInteger(delta) || delta <= 0) return save;
+  return change(save, { bond: { ...bond, [mount]: Math.min(bondCap, bond[mount] + delta) } });
 }
 export function ride(save: GameSave, mount: MountId | null): GameSave {
   if (

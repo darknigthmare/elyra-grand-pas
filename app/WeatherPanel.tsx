@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { CloudSun, LocateFixed } from "lucide-react";
+import { Bird, CloudSun, LocateFixed } from "lucide-react";
 import { forecastUrl, localWeather, type SkyWeather } from "./weather";
 import { embeddedArt } from "./Art";
 export function WeatherPanel({
   weather,
   change,
+  onClimate,
 }: {
   weather?: SkyWeather;
   change: (w?: SkyWeather) => void;
+  onClimate: () => void;
 }) {
   const [report, setReport] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -70,14 +72,17 @@ export function WeatherPanel({
   }
   return (
     <>
+      <button className="action-row" onClick={onClimate}>
+        <Bird /> Migrations et passages secrets
+      </button>
       <h3>Météo locale</h3>
       {embeddedArt.size ? (
         <p>La météo réelle est proposée dans la version web en ligne. Ici, chaque monde garde son climat.</p>
       ) : (
         <>
           <p>
-            Pour une heure, adaptez les sept décors à la météo près de vous. À votre demande, le navigateur
-            envoie votre position arrondie au dixième de degré à{" "}
+            Pour une heure, adaptez les décors et les vols migratoires à la météo près de vous. À votre
+            demande, le navigateur envoie votre position arrondie au dixième de degré à{" "}
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
               Open-Meteo
             </a>

@@ -1,3 +1,4 @@
+import { validClimate } from "./climate";
 import { healthDate as validDate } from "./health";
 import { UNIVERSES } from "./gameData";
 import {
@@ -83,11 +84,28 @@ export function parseGame(text: string, legacyRefuge?: unknown): GameSave {
     "exploration",
     "echo",
     "wilds",
+    "climate",
+    "scouts",
+    "titans",
+    "oreane",
+    "activity",
+    "showcases",
     "hamlets",
     "wardrobe",
   ] as const) {
     if (raw[key] !== undefined) check(unchanged(raw[key], save[key]));
   }
+  check(validClimate(save));
+  const history = Object.values(save.activity.days);
+  let total = save.stepsToday,
+    motion = save.motionStepsToday,
+    demo = save.demoStepsToday;
+  for (const row of history) {
+    total += row[0];
+    motion += row[1];
+    demo += row[2];
+  }
+  check(total <= save.totalSteps && motion <= save.motionStepsTotal && demo <= save.demoStepsTotal);
   if (raw.movies !== undefined) {
     check(Array.isArray(raw.movies) && raw.movies.length === save.movies.length);
   }

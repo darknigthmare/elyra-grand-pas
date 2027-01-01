@@ -1,3 +1,4 @@
+import { restoredCount } from "./oreane";
 import {
   BookOpen,
   Check,
@@ -70,7 +71,15 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   );
 }
 
-export function Worlds({ save, choose }: { save: GameSave; choose: (id: UniverseId) => void }) {
+export function Worlds({
+  save,
+  choose,
+  sea,
+}: {
+  save: GameSave;
+  choose: (id: UniverseId) => void;
+  sea: () => void;
+}) {
   const [index, setIndex] = useState(() => UNIVERSES.indexOf(UNIVERSE_BY_ID[save.activeUniverseId]));
   const strip = useRef<HTMLDivElement>(null);
   const world = UNIVERSES[index];
@@ -79,7 +88,7 @@ export function Worlds({ save, choose }: { save: GameSave; choose: (id: Universe
   const steps = save.worldProgress[world.id].steps;
   const count = UNIVERSES.length;
   const numberOfUnlocked = unlockedCount(save);
-  const atHome = world.id === save.activeUniverseId;
+  const atHome = !save.oreane.active && world.id === save.activeUniverseId;
 
   // Keep the selected destination visible on narrow screens, without scrolling the page.
   useEffect(() => {
@@ -100,6 +109,18 @@ export function Worlds({ save, choose }: { save: GameSave; choose: (id: Universe
           {fmt(save.totalSteps)} pas cumulés
         </span>
       </Heading>
+      <button className="sea-access" onClick={sea}>
+        <Sparkles size={16} />{" "}
+        <span>
+          VIII ·{" "}
+          {save.oreane.active
+            ? "Oréane · En cours"
+            : restoredCount(save) === 7
+              ? "Oréane · La mer suspendue"
+              : "Monde secret · " + restoredCount(save) + " / 7 sanctuaires"}
+        </span>
+        <ChevronRight size={17} />
+      </button>
       <div className={`${styles.frame} ${styles.panorama}`}>
         <div className={styles.illustration} key={world.id} />
         <div className={styles.arrows}>
@@ -169,7 +190,7 @@ export function Worlds({ save, choose }: { save: GameSave; choose: (id: Universe
       <div className={styles.strip} ref={strip} role="group" aria-label="Choisir un monde à découvrir">
         {UNIVERSES.map((w, i) => {
           const locked = !isUniverseUnlocked(save, w.id);
-          const active = save.activeUniverseId === w.id;
+          const active = !save.oreane.active && save.activeUniverseId === w.id;
           return (
             <button
               key={w.id}
