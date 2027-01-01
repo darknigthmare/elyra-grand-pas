@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { UNIVERSES, type UniverseId } from "./gameData";
 import { artwork } from "./Art";
+import { portrait } from "./VillagerArt";
 import { seasons, type Village } from "./expansion";
 import styles from "./refugeScene.module.css";
 
@@ -508,7 +509,7 @@ export function RefugeScene({ level, observatory, completed, reducedMotion, vill
               style={{
                 left: [16, 59, 96][i] + "%",
                 bottom: [26, 24, 23][i] + "%",
-                backgroundImage: artwork("/portraits/" + id + ".svg"),
+                backgroundImage: artwork(portrait(id)),
               }}
             />
           ),

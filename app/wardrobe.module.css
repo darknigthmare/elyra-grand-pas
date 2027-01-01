@@ -49,24 +49,6 @@
   top: -43%;
   height: 310%;
 }
-.figure[data-moving="true"] > div {
-  animation: walk 1.4s steps(1, end) infinite;
-}
-@keyframes walk {
-  0%,
-  100% {
-    background-position-x: 0%;
-  }
-  25% {
-    background-position-x: 33.333%;
-  }
-  50% {
-    background-position-x: 100%;
-  }
-  75% {
-    background-position-x: 66.667%;
-  }
-}
 .badge,
 .zoom {
   display: flex;
@@ -200,9 +182,9 @@
   top: auto;
   bottom: 10px;
 }
-.grid canvas {
+.grid :global(.hat-sample) {
   width: 44px;
   height: auto;
-  image-rendering: pixelated;
+  image-rendering: auto;
   filter: drop-shadow(0 1px 2px #060e1e99);
 }

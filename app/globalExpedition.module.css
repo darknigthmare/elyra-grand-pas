@@ -178,3 +178,30 @@
     padding-top: 17px;
   }
 }
+.panel .tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding-right: 52px;
+  margin-bottom: 12px;
+}
+.tabs button {
+  flex: 1;
+  background: #0a1a2e;
+  border-radius: 10px;
+  border: 1px solid #e6edff33;
+  min-height: 44px;
+  padding: 7px 4px;
+  color: #c6d5e0;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.tabs button[aria-pressed="true"] {
+  color: #ffdc95;
+  border-color: #ffc66a;
+  background: #ffe1a917;
+}
+.tabs + .banner {
+  margin: 0 0 11px;
+  border-radius: 15px;
+}

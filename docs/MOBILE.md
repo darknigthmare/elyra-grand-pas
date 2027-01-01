@@ -19,6 +19,21 @@ Les pas vont vers le sentier actif au moment de la lecture. Les pas des jours pr
 
 Pour arrêter les lectures, désactivez l’import dans le jeu. Pour révoquer également la permission système, retirez l’accès d’Élyra dans Santé ou Health Connect. La réinitialisation de la partie efface sa progression locale. Une sauvegarde JSON exportée volontairement contient les compteurs et dates. Conservez ce fichier privé.
 
+## Widget de marche
+
+Dans **Aventures → Widget de marche**, la carte montre le compteur du jour, l’objectif personnel et la prochaine découverte par distance restante. Les destinations, rencontres et activités en cours sont classées en fonction de la partie. **Marche seule** affiche les pas détectés, y compris les imports santé crédités au jour courant. **Tous les pas** inclut la simulation. Les découvertes suivent toujours la progression du jeu. La carte fonctionne dans le navigateur, la PWA et le fichier autonome.
+
+Dans les applications natives, activez **Afficher sur l’écran d’accueil** puis ajoutez le widget du système.
+
+- Sur iPhone ou iPad, appui long sur l’écran d’accueil, ajout de widget, **Élyra** en taille petite ou moyenne.
+- Sur Android, appui long sur une zone libre de l’écran d’accueil, **Widgets → Élyra · Mon sentier**. Faites glisser la carte pour la placer, puis redimensionnez-la au besoin.
+
+Touchez le widget pour rouvrir le jeu. Le jeu demande une mise à jour lors de son ouverture, aux changements de réglage, toutes les minutes lorsqu’il est actif et au passage en arrière-plan si le relevé a changé. De retour de promenade, importez vos pas et utilisez **Actualiser le widget**. Le système décide quand réafficher le widget. Un relevé porte sa date locale et invite à rouvrir le jeu après minuit.
+
+L’affichage externe est désactivé au départ. Lorsqu’il est activé, sept champs sont transmis localement au widget. Il s’agit de la date, du compteur choisi, de l’objectif, du mode de comptage, du lieu dans le jeu, du nom de la découverte et des pas restants. Le widget n’ouvre aucune connexion réseau et ne lit pas les données de santé. Les personnes qui voient votre écran d’accueil peuvent lire la carte. Pour effacer sa copie, désactivez **Afficher sur l’écran d’accueil** dans le jeu. Retirer le widget de l’écran conserve ce réglage. Les préférences du widget restent sur l’appareil.
+
+Sur Android, `TrailWidget` conserve le relevé dans les préférences privées de l’application et actualise tous les exemplaires placés sur l’écran. Sur iOS, le jeu et l’extension WidgetKit partagent le fichier protégé `elyra-trail.json` dans le groupe d’apps. Les deux ponts limitent leurs messages à la page locale empaquetée dans l’application.
+
 ## Préparer le jeu commun
 
 Depuis la racine du dépôt avec Node 24, avant chaque construction et après toute modification du jeu, exécutez les commandes suivantes.
@@ -29,11 +44,11 @@ npm run build:portable
 node native/prepare.mjs
 ```
 
-Le script vérifie la présence du pont de santé dans `outputs/elyra.html`, copie le jeu dans `native/generated/` et prépare les icônes de chaque plateforme. Ces ressources générées sont ignorées par Git. Aucun téléchargement du jeu n’est nécessaire au lancement.
+Le script vérifie la présence des ponts de santé et de widget dans `outputs/elyra.html`, copie le jeu dans `native/generated/` et prépare les icônes de chaque plateforme. Ces ressources générées sont ignorées par Git. Aucun téléchargement du jeu n’est nécessaire au lancement.
 
 ## Construire sur Mac
 
-Il faut Xcode avec le SDK iOS, XcodeGen 2.43 ou ultérieur et un profil de signature permettant HealthKit sur l’appareil cible.
+Il faut Xcode 15 ou ultérieur avec le SDK iOS, XcodeGen 2.43 ou ultérieur et les profils de signature pour le jeu et l’extension. Le projet garde iOS 16 comme cible minimale.
 
 ```sh
 cd native/ios
@@ -42,6 +57,8 @@ xcodebuild -project Elyra.xcodeproj -scheme Elyra -configuration Debug -destinat
 ```
 
 Ouvrez ensuite `Elyra.xcodeproj` dans Xcode, sélectionnez votre équipe et votre identifiant d’application dans **Signing & Capabilities**. Vérifiez la présence de HealthKit et de la description d’accès en français. Déployez sur un appareil iOS 16 ou plus récent pour les essais de santé. Le projet fournit l’entitlement de lecture HealthKit et la déclaration de confidentialité. Adaptez identifiant et signature à votre équipe avant toute distribution.
+
+XcodeGen crée la cible **ElyraWidget**, son Info.plist et la dépendance qui incorpore l’extension à **Elyra**. Associez les deux cibles à la même équipe et au même groupe **App Groups** `group.fr.elyra.grandpas`. HealthKit est réservé au jeu principal. Si vous personnalisez les identifiants, gardez le préfixe du jeu sur l’extension. Remplacez également le groupe dans les deux fichiers `.entitlements` et dans `Shared/TrailSnapshot.swift` avant la signature.
 
 ## Construire sur Android
 
@@ -64,7 +81,11 @@ Le projet cible Android 9 et plus, requiert un WebView système à jour et n’a
 - Repasser après minuit et vérifier que les pas tardifs de la veille ne valident pas la quête du jour.
 - Exporter puis réimporter une partie locale, enregistrer une carte PNG et vérifier que les réglages d’accès système restent propres au téléphone.
 
-Les tests TypeScript de `tests/health.test.ts` couvrent le calcul des écarts, les comptes simulés, les jours civils et les répétitions. La compilation et le test réel des autorisations, des fichiers et des capteurs nécessitent les outils et appareils de chaque plateforme.
+- Ajouter deux widgets avant d’activer l’affichage et vérifier l’invitation à ouvrir Élyra. Activer, simuler 25 pas sur une nouvelle partie et vérifier les 65 pas restants avant le Lièvre de rosée.
+- Basculer sur **Marche seule** et vérifier que le compteur exclut les 25 pas simulés. Rouvrir le jeu depuis le widget, importer la marche et contrôler la date et l’objectif.
+- Après minuit, vérifier le message de mise à jour avant la réouverture. Couper le réseau, désactiver le partage local et vérifier la disparition du relevé sur tous les exemplaires après rafraîchissement du système.
+
+Les tests de `tests/widget.test.ts` couvrent le classement des découvertes, le filtre et les messages des deux ponts. Les tests TypeScript de `tests/health.test.ts` couvrent le calcul des écarts, les comptes simulés, les jours civils et les répétitions. La compilation et le test réel des autorisations, des fichiers et des capteurs nécessitent les outils et appareils de chaque plateforme.
 ## Calendrier et vibrations
 
 Le [calendrier](OREANE.md) conserve jusqu’à 400 journées dans la partie locale. Les journées déjà enregistrées gardent leurs propres objectifs. Le registre de rapprochement avec la santé du téléphone reste limité à sept jours. L’export JSON inclut ces deux historiques.

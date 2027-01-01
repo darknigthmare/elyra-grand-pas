@@ -5,7 +5,7 @@ import { Download, Frame, Moon } from "lucide-react";
 import { paintSea } from "./seaArt";
 import { charts } from "./starCharts";
 import { embeddedArt } from "./Art";
-import { outfitSource } from "./DressedSprite";
+import { DressedSprite } from "./DressedSprite";
 import { outfitKey } from "./wardrobe";
 import { activeCompanion, friends, rankOf } from "./rpg";
 import { Mount } from "./WorkshopPanel";
@@ -38,7 +38,7 @@ async function load(path: string) {
 // Reuse the exact mounted sprite. The expanded viewport preserves the
 // antlers, flame tails and wing tips of the final forms at five pixels per unit.
 async function mountImage(container: HTMLDivElement | null) {
-  const shape = container?.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
+  const shape = container?.querySelector("svg[data-mount]")?.cloneNode(true) as SVGSVGElement | undefined;
   if (!shape) throw new Error("Monture absente");
   shape.setAttribute("viewBox", "-8 -8 84 58");
   shape.setAttribute("width", "420");
@@ -47,6 +47,13 @@ async function mountImage(container: HTMLDivElement | null) {
   return load("data:image/svg+xml," + encodeURIComponent(source));
 }
 
+async function heroImage(container: HTMLDivElement | null) {
+  const copy = container?.querySelector(".sprite svg")?.cloneNode(true) as SVGSVGElement | undefined;
+  if (!copy) throw new Error("Voyageur absent");
+  copy.setAttribute("width", "480");
+  copy.setAttribute("height", "960");
+  return load("data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(copy)));
+}
 function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   ctx.save();
   ctx.translate(x, y);
@@ -144,16 +151,15 @@ function paint(
   ctx.beginPath();
   ctx.ellipse(x, y, mount ? 139 : 116, 14, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.shadowColor = aura || "#14151e";
   ctx.shadowBlur = aura ? 18 : 8;
   if (mount) {
-    // Frame two is the same seated torso as the in-game rider.
-    const cell = sprite.naturalWidth / 4;
-    ctx.drawImage(sprite, cell, 0, cell, sprite.naturalHeight * 0.66, x - 92, y - 345, 184, 246);
+    ctx.drawImage(sprite, x - 99, y - 368, 198, 396);
     ctx.drawImage(mount, x - 210, y - 265, 420, 290);
   } else {
-    ctx.drawImage(sprite, 0, 0, sprite.width / 4, sprite.height, x - 110, y - 382, 220, 440);
+    ctx.drawImage(sprite, x - 110, y - 382, 220, 440);
   }
   if (ally) {
     const cx = x - (mount ? 172 : 138),
@@ -213,6 +219,7 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
     rank,
     aura,
     outfitKey(save.wardrobe),
+    ...save.legend.worn,
   ].join("-");
   const ready = result?.key === key;
   const url = ready ? result.url : "";
@@ -223,7 +230,7 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
     async function render() {
       const [art, hero, ally, animal] = await Promise.all([
         Promise.all((world.id === "oreane" ? paintSea(route, solved) : [world.image]).map(load)),
-        outfitSource(save.wardrobe).then(load),
+        heroImage(steed.current),
         companion ? load(companionSprite(companion)) : null,
         mount ? mountImage(steed.current) : null,
         document.fonts.ready,
@@ -261,11 +268,13 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
     <>
       <div className="eyebrow">Souvenir · {world.order === 8 ? "Monde secret" : world.order + " / 7"}</div>
       <h2>Carte postale</h2>
-      {mount && (
-        <div hidden ref={steed}>
+      <div hidden ref={steed}>
+        {mount ? (
           <Mount save={save} moving={false} quiet />
-        </div>
-      )}
+        ) : (
+          <DressedSprite wardrobe={save.wardrobe} legend={save.legend} />
+        )}
+      </div>
       <canvas
         ref={canvas}
         width={width}

@@ -5,7 +5,9 @@ import sharp from "sharp";
 const file = (name) => fileURLToPath(new URL(name, import.meta.url));
 const game = file("../outputs/elyra.html");
 const source = await readFile(game, "utf8");
-if (!source.includes("elyra-step-result") || !source.includes("elyra-resume")) {
+if (
+  !["elyra-step-result", "elyra-resume", "elyraWidget", "ElyraWidget"].every((name) => source.includes(name))
+) {
   throw new Error("Générez le jeu à jour avec npm run build:portable avant de préparer les applications.");
 }
 const icon = file("../public/icon-512.png");

@@ -13,6 +13,16 @@ Les douze sections qui suivent conservent la bible 1.0 comme référence histori
 - L’atlas permet de prévisualiser les sept univers. La lumière suit l’heure locale, avec l’aube de 5 h à 8 h, le jour jusqu’à 18 h, le crépuscule jusqu’à 21 h puis la nuit. Le voyageur peut figer la lumière de son choix. La vue immersive, les effets animés, la musique et les ambiances propres à chaque univers complètent le voyage. Le joueur peut réduire les animations, régler les trois volumes et créer une carte postale PNG sur son appareil.
 - Le mode découverte simule la marche jusqu’au prochain événement. En pause, chaque toucher du décor ou pression sur la flèche droite simule au maximum dix pas, sans dépasser la prochaine étape. Le capteur web reste limité au premier plan.
 
+### Du foyer aux profondeurs
+
+L’ouverture de la Porte repose toujours sur sept traces. Oréane est le huitième voyage. [Nacréa](PROFONDEURS.md), le neuvième, se découvre depuis l’océan de corail. Le voyageur peut prendre la mer dès ses premiers pas, personnaliser sa barque et connaître quatre des huit ports. Les cinq cristaux racontent la vie d’une civilisation oubliée. Six niveaux et deux fins donnent un sens à la descente. Le donjon quotidien est une épreuve indépendante, renouvelée à minuit.
+
+Le [foyer](FOYER.md) donne plusieurs usages au même trajet. Les plantes poussent, les œufs se réchauffent et les commandes des quatre métiers avancent. À l’arrêt, le joueur décide comment employer ses récoltes et quels cadeaux offrir aux quatorze habitants des hameaux. Chaque histoire peut se conclure de deux façons. Les créatures et les plantes attendent le retour du voyageur sans pénalité.
+
+Les [panoplies légendaires](LEGENDES.md) font apparaître les exploits du joueur sur sa silhouette. Les panoramas en pixel art gardent leur profondeur. Les personnages, montures, compagnons et créatures utilisent des contours vectoriels lisses. Les bras, genoux et pans de tissu bougent autour de points d’articulation distincts. La carte postale reprend la pose, les couleurs et les pièces portées.
+
+Les [fêtes de saison](EXPEDITION_MONDIALE.md) laissent des motifs célestes permanents à réactiver librement. Le [widget mobile](MOBILE.md) prolonge le journal de marche avec le dernier relevé et le prochain objectif. Ces deux fonctions restent facultatives.
+
 ### Les aventures facultatives
 
 L’onglet **Aventures** ouvre des défis indépendants des sept traces. Les pas de découverte et de marche comptent dans la campagne. Les expéditions et les guildes réservées à la marche écartent les pas simulés de leur propre objectif. Les combats, énigmes et choix de dialogue se jouent à l’arrêt.

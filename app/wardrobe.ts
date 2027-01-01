@@ -5,7 +5,7 @@ export type Garment = (typeof slots)[number];
 export type Wardrobe = Record<Garment, number>;
 type Swatch = { name: string; color: string; steps: number };
 
-// Indices are stored in V2 saves. The first item keeps the original walk cycle.
+// Indices are persisted in V2 saves. Keep new swatches at the end.
 export const collection: Record<Garment, Swatch[]> = {
   jacket: [
     { name: "Sous-bois", color: "#309e8b", steps: 0 },

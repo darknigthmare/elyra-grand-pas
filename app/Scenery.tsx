@@ -10,6 +10,8 @@ import { cameraFrame, projectTile, routeCamera, speed, wrap } from "./routeCamer
 import { DressedSprite } from "./DressedSprite";
 import { ClimateSky, ClimateWay } from "./ClimateArt";
 import { SeaLayers, scrollSea } from "./SeaLayers";
+import { PetFollower } from "./HearthArt";
+import { SolsticeSky } from "./SolsticeSky";
 import { Grove, WildAnimal } from "./WildArt";
 import { habitat, sighting } from "./wilds";
 import { Mount } from "./WorkshopPanel";
@@ -163,7 +165,6 @@ export const Scenery = memo(function Scenery({
   const [rest, settle] = useState(sequence);
   const moving = sequence !== rest;
   const stride = sequence !== initialSequence && !quiet && !eco;
-  const frame = !quiet && sequence !== initialSequence && sequence % 2 ? 3 : 0;
   useLayoutEffect(() => {
     const root = ref.current!;
     const snapshot = visual.current;
@@ -218,8 +219,6 @@ export const Scenery = memo(function Scenery({
           "--lens": zoom,
           "--rise": "calc(" + (ground[world.id] - 76) + "% + var(--lift, 0px))",
           "--walker-x": 39 + progress * 20 + "%",
-          "--walker-frame": (frame * 100) / 3 + "%",
-          "--walker-swing": ((frame === 3 ? 1 : 2) * 100) / 3 + "%",
           "--aura": aura ? charts[aura].color : undefined,
         } as CSSProperties
       }
@@ -249,6 +248,7 @@ export const Scenery = memo(function Scenery({
           {animal >= 0 && <WildAnimal key={animal} w={w} i={animal} />}
         </>
       )}
+      <SolsticeSky save={save} quiet={paused || quiet || eco} />
       <div className="vignette" />
       <div className={"traveler" + (aura ? " enchanted" : "")}>
         <TravelerStyle save={save} />
@@ -256,15 +256,19 @@ export const Scenery = memo(function Scenery({
         {isMounted(save) ? (
           <Mount save={save} quiet={quiet} moving={moving && stride && !paused} />
         ) : (
-          <div className="sprite-wrap" key={sequence}>
-            <DressedSprite wardrobe={save.wardrobe} impulse={stride} />
-            {stride && <div className="boot-dust" />}
+          <div className="sprite-wrap">
+            <DressedSprite
+              wardrobe={save.wardrobe}
+              legend={save.legend}
+              impulse={moving && stride && !paused}
+            />
+            {stride && <div key={sequence} className="boot-dust" />}
           </div>
         )}
-        <svg className="marker" viewBox="0 0 24 16" shapeRendering="crispEdges">
-          <path d="M1 1h22v5h-3v3h-3v3h-3v3h-4v-3H7V9H4V6H1Z" fill="#67391d" />
-          <path d="M2 1h20v3h-3v3h-3v3h-3v3h-2v-3H8V7H5V4H2Z" fill="#ffb629" />
-          <path d="M2 1h20v2H2zM5 3h14v2H5z" fill="#fff4ab" />
+        <PetFollower save={save} quiet={paused || quiet || eco} />
+        <svg className="marker" viewBox="0 0 24 16" aria-hidden="true">
+          <path d="M2 2H22L12 14Z" fill="#ffad2a" stroke="#642c23" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M4 3H20L12 7Z" fill="#fff4ae" />
         </svg>
       </div>
     </div>

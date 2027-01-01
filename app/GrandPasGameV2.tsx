@@ -5,6 +5,8 @@ import { available, companionAdvice, pendingEvents, sightings } from "./wilds";
 import { errand } from "./hamlets";
 import { TrailButton } from "./FieldGuide";
 import { signal, vibrate } from "./haptics";
+import { useWidget } from "./WidgetPanel";
+import { hearthReady } from "./hearth";
 import { scoutReady } from "./scouts";
 import { climateAlert } from "./climate";
 import { recordTitanSteps } from "./titanClient";
@@ -148,6 +150,7 @@ export function GrandPasGameV2() {
           ? remaining
           : Infinity;
   const discoveries =
+    hearthReady(save) ||
     scoutReady(save) ||
     climateAlert(save) ||
     save.wilds.regions.some((h, i) => pendingEvents(h) || available(save, i) >= 0 || errand(save, i).ready);
@@ -171,6 +174,7 @@ export function GrandPasGameV2() {
   }
 
   useOnline(save, loaded);
+  useWidget(save, loaded);
   const healthNotice = useHealth(save, loaded, (value) => {
     const delta = value.motionStepsTotal - current.current.motionStepsTotal;
     commit(value);
@@ -392,6 +396,9 @@ export function GrandPasGameV2() {
         play(false);
         showRoute(world);
       } else notify("Destination atteinte · " + world.landmark);
+    } else if (hearthReady(after) && !hearthReady(prev)) {
+      notify("Une nouvelle découverte vous attend dans Aventures.");
+      playCue("star");
     } else if (climateAlert(after) && !climateAlert(prev)) {
       notify("Une nouvelle piste vous attend dans Migrations.");
       playCue("star");
@@ -976,6 +983,10 @@ export function GrandPasGameV2() {
         <Worlds
           save={save}
           choose={choose}
+          deep={(kind) => {
+            play(false);
+            open({ kind });
+          }}
           sea={() => {
             play(false);
             open({ kind: "oreane" });
@@ -1008,6 +1019,15 @@ export function GrandPasGameV2() {
             open: (page: Overlay) => {
               if (
                 [
+                  "ocean",
+                  "vault",
+                  "abyss",
+                  "pets",
+                  "garden",
+                  "trades",
+                  "bonds",
+                  "festival",
+                  "legends",
                   "climate",
                   "scouts",
                   "titans",

@@ -104,7 +104,7 @@
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .monster,
 .halo {
@@ -351,6 +351,8 @@
   inset: 12% -28% 0;
   z-index: -1;
   background: linear-gradient(#ffffd7, var(--glow));
+  /* Pseudo-elements paint above their parent's image inside its filter. */
+  mask-image: linear-gradient(to right, #000 16%, transparent 30% 70%, #000 84%);
   clip-path: polygon(
     0 25%,
     26% 43%,

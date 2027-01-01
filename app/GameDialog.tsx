@@ -34,6 +34,10 @@ import { Guild } from "./Guild";
 import { Echoes } from "./Echoes";
 import { WeatherPanel } from "./WeatherPanel";
 import type { SkyWeather } from "./weather";
+import { DeepPanel } from "./DeepPanel";
+import { HearthPanel } from "./HearthPanel";
+import { WidgetPanel } from "./WidgetPanel";
+import { LegendPanel } from "./LegendPanel";
 import { ActivityPanel } from "./ActivityPanel";
 import { Museum } from "./MuseumPanel";
 import { OreanePanel } from "./OreanePanel";
@@ -43,13 +47,57 @@ import { vibrate } from "./haptics";
 import { VoiceSwitch, Narrate } from "./Narration";
 
 export type Overlay =
-  | { kind: "climate" | "scouts" | "titans" | "calendar" | "museum" | "oreane" }
+  | {
+      kind:
+        | "ocean"
+        | "vault"
+        | "abyss"
+        | "pets"
+        | "garden"
+        | "trades"
+        | "bonds"
+        | "festival"
+        | "widget"
+        | "legends"
+        | "climate"
+        | "scouts"
+        | "titans"
+        | "calendar"
+        | "museum"
+        | "oreane"
+        | "codex"
+        | "global"
+        | "hamlets"
+        | "wardrobe"
+        | "explore"
+        | "dungeon"
+        | "guild"
+        | "raid"
+        | "craft"
+        | "skills"
+        | "mounts"
+        | "echo"
+        | "friends"
+        | "gear"
+        | "boss"
+        | "season"
+        | "village"
+        | "cloud"
+        | "coop"
+        | "health"
+        | "sky"
+        | "photo"
+        | "stars"
+        | "settings"
+        | "stats"
+        | "sensor"
+        | "help"
+        | "quest"
+        | "reset"
+        | "ending";
+    }
   | { kind: "field"; initial?: number }
-  | { kind: "codex" | "global" | "hamlets" | "wardrobe" }
-  | { kind: "explore" | "dungeon" | "guild" | "raid" | "craft" | "skills" | "mounts" | "echo" }
   | { kind: "film"; world: Universe }
-  | { kind: "friends" | "gear" | "boss" | "season" | "village" | "cloud" | "coop" | "health" | "sky" }
-  | { kind: "photo" | "stars" | "settings" | "stats" | "sensor" | "help" | "quest" | "reset" | "ending" }
   | { kind: "route"; world: Universe }
   | { kind: "import"; save: GameSave }
   | { kind: "encounter"; encounter: Encounter }
@@ -369,6 +417,37 @@ function Content(props: Props) {
   const { overlay, save, open, close, choose, claim, demo, replaceSave, answer, finish } = props;
   const w = UNIVERSE_BY_ID[save.activeUniverseId];
   switch (overlay.kind) {
+    case "ocean":
+    case "vault":
+    case "abyss":
+      return (
+        <DeepPanel
+          section={overlay.kind}
+          save={save}
+          quiet={props.quiet || props.eco}
+          commit={props.commit}
+          returnToRoad={props.returnToRoad}
+        />
+      );
+    case "pets":
+    case "garden":
+    case "trades":
+    case "bonds":
+      return (
+        <HearthPanel
+          save={save}
+          commit={props.commit}
+          section={overlay.kind}
+          onWalk={props.returnToRoad}
+          quiet={props.quiet || props.eco}
+        />
+      );
+    case "festival":
+      return <GlobalExpedition save={save} commit={props.commit} festival />;
+    case "widget":
+      return <WidgetPanel save={save} />;
+    case "legends":
+      return <LegendPanel save={save} commit={props.commit} quiet={props.quiet || props.eco} />;
     case "climate":
       return (
         <ClimatePanel
@@ -423,7 +502,7 @@ function Content(props: Props) {
         />
       );
     case "global":
-      return <GlobalExpedition save={save} />;
+      return <GlobalExpedition save={save} commit={props.commit} />;
     case "explore":
     case "dungeon":
       return (

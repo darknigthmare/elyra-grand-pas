@@ -106,7 +106,6 @@
   position: absolute;
   inset: 26% 0 34%;
   background: center/contain no-repeat;
-  image-rendering: pixelated;
   filter: drop-shadow(0 3px 28px #ffb149a4);
   animation: appear 1.15s ease-out;
 }

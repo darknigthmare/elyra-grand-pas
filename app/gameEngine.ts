@@ -12,6 +12,10 @@ import { type Scouts, createScouts, normalizeScouts } from "./scouts";
 import { type Climate, climateSave, tickClimate } from "./climate";
 import { type Oreane, normalizeOreane } from "./oreane";
 import { normalizeDisplay } from "./museum";
+import { type Deep, deepSave } from "./deep";
+import { type Solstice, solsticeSave } from "./solstice";
+import { type Hearth, normalizeHearth } from "./hearth";
+import { type Legend, legendSave, tickLegend } from "./legend";
 import { normalizeWilds, tickWilds, type Wilds } from "./wilds";
 import { normalizeHamlets, type Hamlets } from "./hamlets";
 import { normalizeWardrobe, type Wardrobe } from "./wardrobe";
@@ -83,6 +87,10 @@ export type GameSave = {
   hamlets: Hamlets;
   wardrobe: Wardrobe;
   wilds: Wilds;
+  deep: Deep;
+  hearth: Hearth;
+  solstice: Solstice;
+  legend: Legend;
   activity: Activity;
   oreane: Oreane;
   showcases: string[];
@@ -214,6 +222,10 @@ export function createDefaultSave(dateKey = localDateKey()): GameSave {
     ending: null,
     activeUniverseId: "vallee-elyra",
     worldProgress,
+    deep: deepSave(undefined, 0, dateKey),
+    hearth: normalizeHearth(undefined, 0),
+    solstice: solsticeSave(),
+    legend: legendSave(),
     activity: activitySave(),
     oreane: normalizeOreane(),
     showcases: [],
@@ -253,6 +265,8 @@ export function migrateLegacySave(raw: LegacySave, dateKey = localDateKey()): Ga
   save.rpg = normalizeRpg(undefined, save);
   save.wilds = normalizeWilds(undefined, save);
   save.titans = normalizeTitans(undefined, save.totalSteps);
+  save.deep = deepSave(undefined, save.totalSteps, dateKey);
+  save.hearth = normalizeHearth(undefined, save.totalSteps);
   return reconcileEncounterState(save);
 }
 
@@ -341,6 +355,10 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
     village: villageSave(),
     season: seasonSave(value.season, savedDateKey),
     movies: seenMovies(value.movies),
+    deep: deepSave(value.deep, totalSteps, savedDateKey),
+    hearth: normalizeHearth(value.hearth, totalSteps),
+    solstice: solsticeSave(value.solstice),
+    legend: legendSave(),
     activity: activitySave(value.activity, normalizeHealth(value.health), savedDateKey),
     oreane: normalizeOreane(),
     showcases: [],
@@ -356,6 +374,7 @@ export function normalizeSave(raw: unknown, dateKey = localDateKey(), legacyRefu
   });
   normalized.village = villageSave(value.village, normalized.resolvedEncounters, normalized.season);
   normalized.rpg = normalizeRpg(value.rpg, normalized);
+  normalized.legend = legendSave(value.legend, normalized);
   normalized.scouts = normalizeScouts(value.scouts, normalized);
   normalized.oreane = normalizeOreane(value.oreane, normalized);
   const save = refreshDay(normalized, dateKey);
@@ -375,6 +394,7 @@ export function refreshDay(save: GameSave, dateKey = localDateKey()): GameSave {
   return {
     ...save,
     dateKey,
+    deep: deepSave(save.deep, save.totalSteps, dateKey),
     activity: archiveDay(save, dateKey),
     season: seasonSave(save.season, dateKey),
     hamlets: normalizeHamlets(save.hamlets, dateKey),
@@ -502,7 +522,7 @@ export function addStepsToSave(
       },
     },
   });
-  const updated = tickRpg(awardCompletion(save, next, universe), safeAmount);
+  const updated = tickLegend(tickRpg(awardCompletion(save, next, universe), safeAmount), safeAmount);
   return tickClimate(
     tickWilds(tickEcho(tickWorkshop(updated, safeAmount), safeAmount), safeAmount),
     safeAmount,

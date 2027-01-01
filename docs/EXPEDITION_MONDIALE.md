@@ -16,6 +16,27 @@ Le compteur de participations augmente au premier pas accepté de chaque inscrip
 
 Chaque cycle démarre le premier jour du mois à minuit UTC. Il faut à nouveau choisir de participer. Seuls les pas reçus avant la clôture entrent dans le résultat. Une contribution arrivée trop tard reste acquise à votre campagne personnelle.
 
+## Fêtes des saisons
+
+Ouvrez **Aventures → Fêtes des saisons** pour lire le relevé collectif et essayer les quatre décors. La participation volontaire à l’expédition du mois alimente aussi cette fête avec les mêmes pas. Le choix de partager les pas simulés reste facultatif. Vous pouvez encore rejoindre la fête si les quatre récits du mois sont terminés.
+
+| Saison UTC | Fête | Marque finale du sentier |
+| --- | --- | --- |
+| Décembre à février | La couronne polaire | Voile d’aurore |
+| Mars à mai | Le grand envol | Jardin céleste |
+| Juin à août | Les soleils nomades | Chemin des astres |
+| Septembre à novembre | Le bal des lanternes | Cortège de feu |
+
+| Palier | Pas collectifs sur la saison | Participations sur la saison | Mes pas confirmés sur l’inscription en cours |
+| --- | ---: | ---: | ---: |
+| 1 | 600 | 1 | 90 |
+| 2 | 3 600 | 2 | 450 |
+| 3 | 18 000 | 3 | 1 200 |
+
+Une même personne peut avoir plusieurs inscriptions au fil des mois. Les trois seuils de la ligne doivent être atteints. Sélectionnez **Illuminer le ciel** avant le départ ou le changement de mois pour conserver le meilleur palier acquis dans votre partie. **Ma collection permanente** vous permet de changer de décor ou de le masquer toute l’année, y compris hors connexion. Le choix et les paliers font partie des sauvegardes. Une partie réinitialisée ou remplacée par une ancienne sauvegarde perd les paliers absents de celle-ci.
+
+Le relevé `worldFestival` additionne les participations et les pas de marche et de simulation des mois de la saison. Seuls ces trois totaux anonymes passent d’un mois à l’autre. Ils repartent de zéro au début de la saison suivante. La part individuelle se limite aux pas confirmés sur l’inscription en cours. Elle repart de zéro à chaque inscription. Une lecture publique ne révèle aucune part individuelle.
+
 ## Partage et retrait
 
 L’expédition mondiale utilise un identifiant aléatoire distinct de la guilde, des expéditions privées et du coffre en ligne. L’identifiant reste dans le stockage local du navigateur et ne figure ni dans les exports JSON ni dans le coffre. Le serveur conserve son empreinte, le choix de partager la simulation et les compteurs cumulés de la participation. Le jeu ne transmet à cette fonction ni nom, ni position, ni historique de sauvegarde, ni mesure brute de l’accéléromètre.
@@ -30,4 +51,4 @@ La fonction utilise le [stockage persistant de l’API du jeu](EN_LIGNE.md). Ell
 
 La limite technique du registre est de 8 192 inscriptions simultanées par serveur pour borner le document échangé avec Redis. Cette limite ne constitue pas un résultat de test de charge. Le jeu accepte les compteurs déclarés par le navigateur et ne certifie pas l’activité physique. Évitez les prix de valeur sur cette base.
 
-Lancez `node_modules/.bin/tsx --test tests/worldwide.test.ts tests/online.test.ts tests/guild.test.ts`. Ces tests vérifient notamment les envois simultanés, les répétitions, le départ, les seuils et la clôture UTC. Une simulation locale de vingt contributions maximales franchit les deux millions de pas. Un essai avec deux contextes Chromium indépendants et l’API locale a cumulé 1 500 pas de marche et 1 500 pas simulés après une reconnexion, puis validé un retrait hors ligne sans déduire les totaux.
+Lancez `node_modules/.bin/tsx --test tests/worldwide.test.ts tests/solstice.test.ts tests/online.test.ts tests/guild.test.ts`. Ces tests vérifient notamment les envois simultanés, les répétitions, le départ, les seuils et la clôture UTC. Une simulation locale de vingt contributions maximales franchit les deux millions de pas. Un essai avec deux contextes Chromium indépendants et l’API locale a cumulé 1 500 pas de marche et 1 500 pas simulés après une reconnexion, puis validé un retrait hors ligne sans déduire les totaux.

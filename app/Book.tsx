@@ -1,3 +1,4 @@
+import { underOpen } from "./deep";
 import { restoredCount } from "./oreane";
 import {
   BookOpen,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { artwork, Pixel, Reward, fmt } from "./Art";
+import { portrait } from "./VillagerArt";
 import { chapters, consequence } from "./chronicles";
 import {
   ALL_ENCOUNTERS,
@@ -75,10 +77,12 @@ export function Worlds({
   save,
   choose,
   sea,
+  deep,
 }: {
   save: GameSave;
   choose: (id: UniverseId) => void;
   sea: () => void;
+  deep: (kind: "ocean" | "abyss") => void;
 }) {
   const [index, setIndex] = useState(() => UNIVERSES.indexOf(UNIVERSE_BY_ID[save.activeUniverseId]));
   const strip = useRef<HTMLDivElement>(null);
@@ -109,18 +113,27 @@ export function Worlds({
           {fmt(save.totalSteps)} pas cumulés
         </span>
       </Heading>
-      <button className="sea-access" onClick={sea}>
-        <Sparkles size={16} />{" "}
-        <span>
-          VIII ·{" "}
-          {save.oreane.active
-            ? "Oréane · En cours"
-            : restoredCount(save) === 7
-              ? "Oréane · La mer suspendue"
-              : "Monde secret · " + restoredCount(save) + " / 7 sanctuaires"}
-        </span>
-        <ChevronRight size={17} />
-      </button>
+      <div className="hidden-worlds">
+        <button className="sea-access" onClick={sea}>
+          <Sparkles size={16} />{" "}
+          <span>
+            VIII ·{" "}
+            {save.oreane.active
+              ? "Oréane · En cours"
+              : restoredCount(save) === 7
+                ? "Oréane · La mer suspendue"
+                : "Monde secret · " + restoredCount(save) + " / 7 sanctuaires"}
+          </span>
+          <ChevronRight size={17} />
+        </button>
+        <button className="sea-access" onClick={() => deep("ocean")}>
+          <Compass size={16} /> Explorer l’océan <ChevronRight size={17} />
+        </button>
+        <button className="sea-access" onClick={() => deep("abyss")}>
+          <Sparkles size={16} /> {underOpen(save) ? "IX · Nacréa" : "IX · Explorer quatre ports"}{" "}
+          <ChevronRight size={17} />
+        </button>
+      </div>
       <div className={`${styles.frame} ${styles.panorama}`}>
         <div className={styles.illustration} key={world.id} />
         <div className={styles.arrows}>
@@ -278,7 +291,7 @@ export function Portrait({ encounter }: { encounter: Encounter }) {
     <span
       aria-hidden="true"
       className="portrait"
-      style={{ backgroundImage: artwork("/portraits/" + encounter.id + ".svg") }}
+      style={{ backgroundImage: artwork(portrait(encounter.id)) }}
     />
   );
 }

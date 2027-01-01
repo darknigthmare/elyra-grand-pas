@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { ChevronsRight, ChevronRight, Pause, Play, Clock, Check } from "lucide-react";
 import { useReadAloud } from "./Narration";
 import { artwork } from "./Art";
+import { portrait } from "./VillagerArt";
 import { Atmosphere } from "./Atmosphere";
 import { chapters } from "./chronicles";
 import type { GameSave } from "./gameEngine";
@@ -122,7 +123,7 @@ export function Film({
         {cast && (
           <div
             className={styles.actor}
-            style={{ backgroundImage: artwork("/portraits/" + cast.id + ".svg") }}
+            style={{ backgroundImage: artwork(portrait(cast.id)) }}
           />
         )}
         <Atmosphere weather={world.ambient} twilight={scene === 1} quiet={quiet} paused={paused} />

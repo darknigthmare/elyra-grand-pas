@@ -15,37 +15,25 @@
   width: 100%;
   height: auto;
 }
-.down {
-  opacity: 0;
-}
 .sky[data-quiet="false"] .up,
 .panel[data-quiet="false"] .cover .up {
-  animation: stroke 1.65s steps(1) infinite;
+  transform-origin: 16px 13px;
+  animation: beatWing 1.65s ease-in-out infinite;
 }
-.sky[data-quiet="false"] .down,
-.panel[data-quiet="false"] .cover .down {
-  animation: returnStroke 1.65s steps(1) infinite;
-}
-@keyframes stroke {
+@keyframes beatWing {
   0%,
-  30%,
-  90% {
-    opacity: 1;
+  32%,
+  94%,
+  100% {
+    transform: scaleY(1);
   }
-  15%,
-  75% {
-    opacity: 0;
+  16%,
+  77% {
+    transform: scaleY(-0.8) rotate(-8deg);
   }
-}
-@keyframes returnStroke {
-  0%,
-  30%,
-  90% {
-    opacity: 0;
-  }
-  15%,
-  75% {
-    opacity: 1;
+  47%,
+  61% {
+    transform: scaleY(0.28);
   }
 }
 .sky .omen {

@@ -2,6 +2,7 @@ import UIKit
 import SwiftUI
 import HealthKit
 import WebKit
+import WidgetKit
 
 @main
 struct ElyraApp: App {
@@ -21,6 +22,7 @@ private struct GameView: UIViewRepresentable {
         config.userContentController.add(bridge, name: "elyraHealth")
         config.userContentController.add(bridge, name: "elyraExport")
         config.userContentController.add(bridge, name: "elyraHaptics")
+        config.userContentController.add(bridge, name: "elyraWidget")
         let view = WKWebView(frame: .zero, configuration: config)
         view.isOpaque = false
         view.backgroundColor = UIColor(red: 0.03, green: 0.06, blue: 0.12, alpha: 1)
@@ -73,6 +75,12 @@ private struct GameView: UIViewRepresentable {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame, message.webView?.url == page,
                   let body = message.body as? [String: Any] else { return }
+            if message.name == "elyraWidget" {
+                if TrailSnapshot.publish(body) {
+                    WidgetCenter.shared.reloadTimelines(ofKind: TrailSnapshot.kind)
+                }
+                return
+            }
             if message.name == "elyraHaptics" {
                 guard UIApplication.shared.applicationState == .active else { return }
                 switch body["kind"] as? String {

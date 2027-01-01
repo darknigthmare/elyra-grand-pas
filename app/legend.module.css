@@ -1,0 +1,160 @@
+.main {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.main h2 {
+  margin: 0;
+}
+.art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(210px, 32dvh, 310px);
+  border: 1px solid #ffd78d57;
+  border-radius: 16px;
+  background-size: cover;
+  background-position: center 73%;
+}
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 20%, #07142ceb 65%), linear-gradient(0deg, #060d20aa, transparent 40%);
+}
+.model {
+  position: absolute;
+  height: 115%;
+  aspect-ratio: 1/2;
+  top: -8%;
+  left: 25%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 11px color-mix(in srgb, var(--hue) 46%, transparent));
+}
+.box {
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  width: 46%;
+  display: grid;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+.box strong {
+  font:
+    700 clamp(20px, 4vw, 27px) "Lora Variable",
+    serif;
+  color: var(--hue);
+}
+.main small {
+  display: block;
+  color: #cadde8;
+  font-size: 0.86rem;
+  line-height: 1.36;
+}
+.main small:empty {
+  display: none;
+}
+.main .sets {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.main button {
+  border: 1px solid #d5e0ff36;
+  background: #071528cc;
+  color: #dce7fe;
+  padding: 8px 4px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.main button[aria-pressed="true"],
+.item button:not(:disabled) {
+  background: color-mix(in srgb, var(--hue) 14%, #101833);
+  border-color: var(--hue);
+  color: var(--hue);
+}
+.row,
+.row span,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.row span {
+  color: #fff3c9;
+  font-weight: 750;
+}
+.item,
+.main section {
+  border: 1px solid #d5e0ff25;
+  background: #0b1528b8;
+  border-radius: 13px;
+  padding: 11px;
+  gap: 12px;
+}
+.item > svg {
+  color: var(--hue);
+  flex-shrink: 0;
+}
+.item span {
+  flex: 1;
+}
+.item button {
+  min-width: 96px;
+}
+.main section {
+  display: grid;
+  gap: 4px;
+}
+.main section strong {
+  color: var(--gold);
+}
+.main [role="status"] {
+  color: #a6f8cf;
+}
+@media (max-width: 500px) {
+  .main h2 {
+    font-size: 21px;
+    padding-right: 24px;
+  }
+  .box {
+    right: 3%;
+  }
+  .main .sets {
+    grid-template-columns: 1fr 1fr;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .item {
+    padding: 10px;
+    gap: 6px;
+  }
+  .item button {
+    min-width: 68px;
+  }
+  .item > svg {
+    display: none;
+  }
+  .main small,
+  .main button {
+    font-size: 0.77rem;
+  }
+  .item b {
+    font-size: 0.86rem;
+  }
+  .model {
+    left: 23%;
+    height: 102%;
+    top: 0;
+  }
+}

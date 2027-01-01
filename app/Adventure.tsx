@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   FlaskConical,
 } from "lucide-react";
-import { UNIVERSES, UNIVERSE_BY_ID, type UniverseId } from "./gameData";
+import { UNIVERSES, UNIVERSE_BY_ID } from "./gameData";
 import { artwork, fmt, Reward } from "./Art";
 import { playCue } from "./soundscape";
 import type { GameSave } from "./gameEngine";
@@ -61,328 +61,15 @@ import {
   trailUnlock,
   welcomeScout,
 } from "./scouts";
+import { sprites, companionSprite } from "./spiritArt";
 import s from "./adventure.module.css";
 
 type Party = { save: GameSave; commit: (s: GameSave) => void };
 type Section = "boss" | "gear" | "friends" | "scouts";
 const slotName = { weapon: "Arme", armor: "Armure", skin: "Parure" };
 
-// The paintings use a mirrored half-grid, with a different palette per world.
-// Each row extends from the left silhouette to the centre line.
-const masks: Record<UniverseId, string> = {
-  "vallee-elyra": `
-..g.....g
-..g..g..wg
-..gw.g..gg
-.ggggg..g
-..ssgw.gg
-....ggwg..c
-.....ggsg.kc
-.kccc.gskccs
-..kssskcsggg
-...kkkcdsgww
-.....kssccgg
-.....kddscgg
-......kwwdcc
-......kdgwcs
-.......ksdss
-.......kcssc
-......sscscc
-.....ksdcsdk
-.......kccdk
-........kdcc
-.........kkk`,
-  "royaumes-couronne": `
-...........g
-.g......g.gw
-.gw....gw.gw
-.ggw..gg.ggg
-..ggw.g.gggd
-..kgskscsdsc
-..ksdccsccsc
-.k.ksccddssc
-.kkksddwgdds
-.kccssddgwdd
-..kcsccsdscc
-....ksdscscc
-.gkkdccccccd
-.ggssdsdkksd
-.gsgscccsdss
-..kdggwgsddd
-.kcckkkkwkkd
-..kkksddggdd
-....kscssscc
-.......kdsds`,
-  "neo-arcadia": `
-.....c
-.....w....cc
-.....c...wcc
-.....d.....d
-.k....kkkkkk
-.ks..kdssccc
-.kcskscccwgg
-.kwcksdssccc
-.kkdkddkkkkk
-ksckkcskcwww
-kwckkcckcwcc
-ksckksskcwcc
-.kkdkddkkkkk
-.kccsccsdssg
-.ks..kgggccc
-.k....kkkkkk
-.....ck..ssd
-.....w...kcc
-.....c.....w`,
-  "noctis-hollow": `
-...........g
-..........gw
-....g.....gg
-....gg...ksg
-.....wg.kcss
-.....kgswccc
-....kscgccss
-....ksgcsssd
-...ksgcsdddk
-...kscsdkkkd
-..kscsdkwwkd
-..kscsdksgwd
-..kscsdkkdkd
-.kcsssddkkkd
-.kscssdddkdd
-.ksscdsgdkkd
-ksdsccksggkg
-kdkscckcssgc
-k.kcs.kcdscw
-..kc..kdkscc
-..s...k..ksc
-.....c....ks`,
-  "helios-9": `
-.......cc...
-....cg.sc.cc
-....gg..kscc
-.......kswgg
-.kcck.kccccc
-kcsskksdsdcc
-kssskdcskkkk
-.kkkksckkscc
-.gwkkcskscww
-.ggkkcskscwc
-.kkkksckkscc
-kssskdcskkkk
-kcscskssssds
-.kccckdcccss
-.....kkdkkkg
-..kk.ksskggw
-.kdkscckssss
-.kcssckkdckc
-.kccskkdccks
-..ggkk.kkkdd
-.......cc.kk`,
-  "xibalba-verte": `
-.......gg..g
-....kk.gg.gw
-...ksck.kscc
-..ksggckccss
-..kcdsccsggc
-..kccsdcscds
-..kdsccscdsd
-..kcssddsgcc
-.kcsscdddscc
-kcsdssdcwddd
-.ksdscsdgwcc
-..kdsccskddc
-...kscscdscc
-..kcccsscdkk
-.ksssscdsccs
-...kcssggkdd
-....ksdwgkkk
-.....kdwgkds
-.......gkssc
-........kkkk`,
-  aetheria: `
-...........w
-..c.......wg
-..cw.....wgg
-..ccw...gsgg
-...ccc.gwccs
-c..scckscsgc
-cw..kscggsgw
-ccwwkdcsgscc
-.scckccsccgs
-..kskdssddcs
-cc..kcdwwddc
-.cckscdsgwds
-..kkccdksdss
-...kcsckdscc
-..ksckskddsc
-.kcskscskddd
-.kcksccsgkkk
-..k.kscskgcg
-....kcckdsgw
-....kc.kcdsg
-.......ckdsd
-.........ksc`,
-};
-const pets = {
-  mousse: `
-.....kcc
-..kc.kcw
-..ksckcs
-...kscss
-...kgggg
-..kgcsgc
-.kcskdds
-kcskwkwg
-ksskdkgg
-.kkkggww
-..ksccgg
-..kssccg
-...kddss
-...kggkk`,
-  pico: `
-....cc
-....w
-....d.kk
-..kkkscc
-.kcswccc
-.kddkkkk
-ckdkwcck
-ckdkccck
-.kddkkkk
-.kccsddg
-..kkkscc
-..cw.kdd
-..c...gc`,
-  nova: `
-.......c
-.c....cw
-.cc..kcw
-.cwckcss
-.kscscwc
-.kssccsg
-..kcdwkc
-..ksggwg
-.kcsccgg
-kcsscsgg
-..kksscc
-..cskscc
-.cw..kcs
-.c....cc`,
-};
-const items = {
-  weapon: `
-.......k
-......kw
-......kw
-......kw
-......kw
-......kw
-......kw
-......kw
-......kw
-...gc.kw
-...kcckg
-....ksgw
-......ks
-......kd
-......kg`,
-  armor: `
-.......g
-....gggw
-..kgwccc
-..kgccss
-..kgcssd
-..kgcsdg
-..kgsdgw
-..kgcsdg
-..kgcssd
-...kgcss
-....kgss
-.....kgc
-......kg
-.......k`,
-  skin: `
-.......g
-..g...gw
-..wg..gg
-..kgcggw
-...kgccg
-...kgscg
-...kgcsg
-...kgggg
-....kkkk`,
-};
+export { sprites, companionSprite } from "./spiritArt";
 
-function mosaic(grid: string, light: string, shadow: string) {
-  const palette: Record<string, string> = {
-    k: "#111028",
-    d: "#272442",
-    s: shadow,
-    c: light,
-    w: "#fffef6",
-    g: "#ffce69",
-  };
-  const rows = grid.trim().split("\n");
-  const width = Math.max(...rows.map((r) => r.length));
-  const size = Math.max(width * 2, rows.length);
-  const x0 = Math.floor(size / 2);
-  const y0 = Math.floor((size - rows.length) / 2);
-  const body: Record<string, string> = {};
-  rows.forEach((row, y) =>
-    [...row].forEach((glyph, x) => {
-      if (!palette[glyph]) return;
-      const square = "v1h1v-1Z";
-      body[glyph] =
-        (body[glyph] ?? "") +
-        "M" +
-        (x0 - width + x) +
-        " " +
-        (y + y0) +
-        square +
-        "M" +
-        (x0 + width - x - 1) +
-        " " +
-        (y + y0) +
-        square;
-    }),
-  );
-  const paths = Object.entries(body)
-    .map(([glyph, d]) => '<path fill="' + palette[glyph] + '" d="' + d + '"/>')
-    .join("");
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    size +
-    '" height="' +
-    size +
-    '" viewBox="0 0 ' +
-    size +
-    " " +
-    size +
-    '" shape-rendering="crispEdges">' +
-    paths +
-    "</svg>";
-  return "data:image/svg+xml," + encodeURIComponent(svg);
-}
-
-export const sprites = Object.fromEntries(
-  UNIVERSES.map(({ id }) => {
-    const g = guardians[id];
-    const draw = (sprite: string) => mosaic(sprite, g.color, g.shade);
-    return [
-      id,
-      { boss: draw(masks[id]), weapon: draw(items.weapon), armor: draw(items.armor), skin: draw(items.skin) },
-    ];
-  }),
-);
-const followers = {
-  lume: "/portraits/lume.svg",
-  mousse: mosaic(pets.mousse, friends.mousse.color, "#27816e"),
-  pico: mosaic(pets.pico, friends.pico.color, "#247bcd"),
-  nova: mosaic(pets.nova, friends.nova.color, "#ba56c4"),
-};
-export function companionSprite(id: FriendId) {
-  return followers[id];
-}
 function tint(color: string) {
   return { "--glow": color } as CSSProperties;
 }
@@ -414,8 +101,8 @@ export function TravelerStyle({ save }: { save: GameSave }) {
       {skin && !save.wardrobe.hat && (
         <i className={s.crown} style={{ ...icon(sprites[skin].skin), ...tint(guardians[skin].color) }} />
       )}
-      {weapon && <i className={s.blade} style={icon(sprites[weapon].weapon)} />}
-      {armor && <i className={s.mail} style={icon(sprites[armor].armor)} />}
+      {weapon && save.legend.worn[2] < 0 && <i className={s.blade} style={icon(sprites[weapon].weapon)} />}
+      {armor && save.legend.worn[0] < 0 && <i className={s.mail} style={icon(sprites[armor].armor)} />}
     </>
   );
 }
@@ -729,7 +416,7 @@ function Wardrobe({ save, commit }: Party) {
       >
         <div className={s.preview}>
           <TravelerStyle save={save} />
-          <DressedSprite wardrobe={save.wardrobe} />
+          <DressedSprite wardrobe={save.wardrobe} legend={save.legend} />
         </div>
         <div className={s.summary}>
           <span>

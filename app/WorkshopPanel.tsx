@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, type CSSProperties } from "react";
+import { useId, useState, useEffect, type CSSProperties } from "react";
 import {
   Hammer,
   GitFork,
@@ -75,170 +75,176 @@ const coats = {
   ],
 };
 
-// Integer coordinates keep the silhouettes crisp beside the original walking sprite.
+// Anchor the saddle at (34,23) and keep the hoof line at y=45 in every form.
 function Steed({ id, rank, rider, moving }: { id: MountId; rank: number; rider?: boolean; moving: boolean }) {
   const deer = id === "fern",
-    fox = id === "ash";
+    fox = id === "ash",
+    griffin = id === "mist";
   const [fur, shade, pale] = coats[id][rank];
-  const final = rank === 3;
-  const light = mounts[id].color,
-    ink = "#21192e";
-  const tails = final ? 5 : rank + 1;
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "") + "coat";
+  const coat = "url(#" + uid + ")",
+    ink = "#29213d",
+    gold = "#ffc96c",
+    light = mounts[id].color;
   const leg = (x: number, far: boolean, front: boolean) => (
     <g transform={"translate(" + x + " 31)"}>
       <g className={front === far ? s.fore : s.hind}>
-        <path d="M-3 -2H4V6H2V11H4V14H-2V6H-3Z" fill={ink} />
-        <path d="M-2 -2H3V5H1V11H-1V5H-2Z" fill={far ? shade : fur} />
-        <path d="M-1 8H1V11H-1Z" fill={far ? fur : pale} />
+        <path
+          fill={far ? shade : coat}
+          d={front ? "M-3-3Q-4 3-1 6L0 12H2L2 6Q4 4 3-3" : "M-3-3Q-5 0-3 4L-4 7L-2 12H.5L-1 7Q5 3 3-3"}
+        />
+        <path
+          fill={far ? fur : pale}
+          d={front ? "M-.6 9L2 8V11Q5 12 4 14H-.5Z" : "M-3 9L-.5 8L.5 11Q4 12 2 14H-2Z"}
+        />
       </g>
     </g>
   );
   return (
     <svg
+      data-mount=""
       viewBox="0 0 68 46"
-      shapeRendering="crispEdges"
       aria-hidden="true"
       className={s.animal}
       data-moving={moving}
       data-steed={id}
       data-form={rank}
+      stroke={ink}
+      strokeWidth=".85"
+      strokeLinejoin="round"
+      strokeLinecap="round"
     >
-      {final && (
-        <g className={s.sparks} fill={light}>
-          <path d="M7 6H8V8H10V9H8V11H7V9H5V8H7ZM59 29H61V31H63V33H61V35H59V33H57V31H59ZM11 35H13V37H11Z" />
-          <path fill="#fff3ae" d="M18 10H20V12H18ZM2 19H4V21H2ZM66 10H68V12H66ZM54 40H56V42H54Z" />
+      <defs>
+        <linearGradient id={uid} x2=".28" y2="1">
+          <stop stopColor={pale} />
+          <stop offset=".34" stopColor={fur} />
+          <stop offset="1" stopColor={shade} />
+        </linearGradient>
+      </defs>
+      {rank === 3 && (
+        <g className={s.sparks} fill={light} stroke="none">
+          {[
+            [4, 14],
+            [14, 7],
+            [59, 32],
+            [63, 7],
+            [12, 35],
+          ].map(([x, y]) => (
+            <path
+              key={x}
+              transform={"translate(" + x + " " + y + ")"}
+              d="M0-3Q.3-.3 2 0Q.3.2 0 3Q-.3.2-2 0Q-.3-.3 0-3"
+            />
+          ))}
         </g>
       )}
-      {leg(23, true, false)}
-      {leg(43, true, true)}
+      {leg(25, true, false)}
+      {leg(41, true, true)}
       <g className={s.saddle}>
         <g className={s.tail}>
           {fox ? (
-            Array.from({ length: tails }, (_, i) => (
-              <g key={i} transform={"rotate(" + (i - (tails - 1) * 0.5) * (final ? 24 : 31) + " 22 29)"}>
-                <path d="M24 28H19V23H15V19H7V17H3V24H6V29H11V32H19V34H23Z" fill={ink} />
+            Array.from({ length: [1, 2, 3, 5][rank] }, (_, i) => (
+              <g key={i} transform={"rotate(" + ([0, -13, -24, -48][rank] + i * 24) + " 21 26)"}>
+                <path fill={coat} d="M23 27C13 30 6 29 1 11C10 17 10 10 19 18Q23 21 23 27Z" />
                 <path
-                  d="M23 29H18V24H14V21H6V24H8V28H12V30H20V32H23Z"
-                  fill={final && i % 2 ? "#fc672e" : fur}
+                  fill={i % 2 ? gold : pale}
+                  d="M1 11Q5 15 13 14L9 17L13 19L6 20Q3 18 1 11Z"
+                  stroke="none"
                 />
-                {final && <path d="M10 22H14V24H17V28H14V26H11V24H10Z" fill="#ffb534" />}
-                <path d="M5 19H8V21H12V24H9V27H7V24H5Z" fill={pale} />
               </g>
             ))
+          ) : deer ? (
+            <path d="M20 24Q13 27 9 18Q18 17 20 24Z" fill={pale} />
           ) : (
             <>
-              <path d="M22 23H14V25H10V29H6V32H12V31H17V28H22Z" fill={ink} />
-              <path d="M22 24H15V26H11V29H9V31H12V30H16V27H22Z" fill={deer ? pale : light} />
-              {final && deer && (
-                <g>
-                  <path d="M21 25H16V22H12V18H6V14H1V20H4V25H9V28H16V29H21Z" fill={ink} />
-                  <path d="M19 26H14V23H10V19H5V17H3V20H6V24H10V26H16V28H19Z" fill={light} />
-                  <path d="M10 23H6V21H4V19H7V21H10Z" fill="#fff8b6" />
-                </g>
-              )}
+              <path d="M19 24C1 20 14 34 3 30" fill="none" stroke={shade} strokeWidth="2" />
+              <path d="M6 30Q1 32 .5 25Q6 26 6 30" fill={fur} />
             </>
           )}
         </g>
-        <path d="M18 22H37V19H42V14H46V11H55V25H52V31H48V35H43V37H24V35H18V31H16V25H18Z" fill={ink} />
-        <path d="M19 24H39V21H44V15H50V29H47V33H41V35H24V33H20V30H18V26H19Z" fill={shade} />
-        <path d="M20 24H39V21H44V15H50V27H46V31H21V29H18V26H20Z" fill={fur} />
-        <path d="M43 23H48V31H45V33H38V31H41V28H43Z" fill={pale} />
-        <path d="M21 25H24V26H21ZM25 28H27V30H25ZM22 30H23V31H22Z" fill={pale} />
-        <path d="M25 21H40V28H38V32H27V30H25Z" fill={ink} />
-        <path d="M26 23H39V27H37V30H28V28H26Z" fill={rank ? light : "#be3e2e"} />
-        <path d="M27 24H38V26H36V29H29V27H27Z" fill={shade} />
-        {rank >= 2 && (
-          <g>
-            <path d="M39 21H43V23H45V25H50V29H48V31H44V29H42V26H40V24H39Z" fill={ink} />
-            <path d="M40 22H42V24H44V26H49V28H47V30H45V28H43V26H41V24H40Z" fill="#ffd46a" />
-            <path d="M45 26H48V28H45Z" fill={light} />
+        <path
+          fill={coat}
+          d="M15 30C10 16 28 22 35 22Q43 24 48 13L55 18C52 24 55 31 48 34Q45 36 39 34Q33 32 25 35Q16 36 15 30Z"
+        />
+        <path d="M26 31Q40 35 47 28L46 32Q53 28 53 18L56 18Q54 39 38 33L26 34" stroke="none" fill={pale} />
+        <path d="M22 22L24 30L34 34L41 29L40 22Z" fill={rank > 1 ? shade : "#873448"} stroke={gold} />
+        <path d="M24 21Q34 24 40 21L42 23Q31 26 24 23Z" fill="#6c3832" />
+        {deer && (
+          <g fill={pale} stroke="none">
+            {[16, 19, 21, 24].map((x, i) => (
+              <circle key={x} cx={x} cy={25 - (i % 2) * 2} r=".87" />
+            ))}
           </g>
         )}
-        {final && deer && (
-          <g>
-            <path d="M16 25H20V22H26V25H24V29H21V32H13V30H9V27H13V24H16Z" fill={ink} />
-            <path d="M17 26H20V24H24V27H22V29H19V31H14V29H11V28H15V26Z" fill="#54c693" />
-            <path d="M22 30H18V32H14V30H18V27H22Z" fill={light} />
-            <path d="M22 23H24V25H26V27H24V29H22V27H20V25H22Z" fill="#ff9d89" />
-            <path d="M22 25H24V27H22Z" fill="#fff4b7" />
-          </g>
-        )}
-        {!deer && !fox && (
-          <g transform={"translate(17 25) scale(" + (0.64 + 0.24 * rank) + ")"}>
-            <g className={s.wing}>
-              {final && <path d="M7 2H-3V0H-7V-2H-11V-6H-15V-8H-16V1H-13V3H-9V5H-5V7H2V6H7Z" fill={shade} />}
-              {final && <path d="M3 4H-3V2H-7V0H-11V-2H-14V-4H-15V0H-12V2H-8V4H-4V5H3Z" fill="#53e5ea" />}
-              <path d="M9 5H-1V3H-5V1H-9V-3H-12V-8H-16V-16H-12V-13H-7V-10H0V-7H4V-4H7Z" fill={shade} />
-              <path d="M6 3H1V1H-4V-2H-7V-5H-10V-8H-14V-13H-11V-11H-7V-8H0V-5H3V-2H6Z" fill={pale} />
-              <path d="M3 0H-1V-3H-5V-6H-2V-4H1V-2H3Z" fill={light} />
-              {rank >= 2 && <path d="M-14 -13H-11V-11H-7V-8H-11V-10H-14ZM-6 -8H-2V-6H-6Z" fill="#f3a5fe" />}
-              {final && <path d="M-11 -7H-8V-5H-6V-3H-9V-5H-11ZM2 0H5V2H2Z" fill="#ffdb72" />}
-            </g>
+        {griffin && (
+          <g className={s.wing}>
+            <path
+              d="M31 29Q23 31 13 27L17 25Q10 25 7 19L12 20Q6 15 7 8Q13 16 23 16Q30 18 31 29Z"
+              fill={coat}
+            />
+            <path
+              d="M28 26Q21 27 11 20Q20 23 23 22Q15 20 9 12Q19 19 24 18Q29 19 28 26Z"
+              fill={pale}
+              stroke={shade}
+              strokeWidth=".4"
+            />
+            {rank > 0 && <path d="M29 27L19 19L29 21Z" fill={gold} />}
           </g>
         )}
         <g className={s.head}>
-          <path d="M43 17H41V11H39V8H45V10H50V6H53V9H56V12H59V17H64V22H60V24H51V22H46V20H43Z" fill={ink} />
-          <path d="M45 17H43V12H41V10H44V12H51V9H53V11H55V14H58V18H62V21H59V22H52V21H47V19H45Z" fill={fur} />
-          <path d="M51 18H55V19H60V21H58V22H51V20H49V19H51Z" fill={pale} />
-          {!fox && !deer && <path d="M56 17H62V18H65V23H63V21H58V20H56Z" fill="#ffc354" />}
-          <path d="M60 18H63V20H60Z" fill={ink} />
-          {deer && (
-            <>
-              <path d="M47 13H49V7H44V3H42V9H47Z" fill={rank ? light : pale} />
-              {rank >= 1 && <path d="M47 8H49V5H47V1H45V6H47ZM53 11H55V7H60V1H58V5H55V3H53Z" fill={light} />}
-              {rank === 2 && <path d="M44 6H42V4H41V1H43V4H44ZM58 4H62V1H64V5H58Z" fill="#fff1a7" />}
-            </>
-          )}
-          {final && deer && (
-            <g transform="translate(20 0) scale(.71 1)">
-              <path
-                d="M42 5H35V2H32V-3H38V0H42V-4H50V1H52V-2H56V-5H63V0H67V4H63V8H57V6H60V3H56V4H50V7H46V2H42Z"
-                fill="#235459"
-              />
-              <path
-                d="M41 3H36V1H34V-2H37V1H43V-2H48V1H46V3H43V5H41ZM55 3V0H58V-3H61V2H65V3H61V6H59V2H58V3Z"
-                fill={light}
-              />
-              <path
-                d="M39 -3H42V-1H44V2H42V4H39V2H37V-1H39ZM53 -3H56V-1H58V2H56V4H53V2H51V-1H53Z"
-                fill="#ff909a"
-              />
-              <path d="M39 -1H42V2H39ZM53 -1H56V2H53Z" fill="#fff7a4" />
-            </g>
-          )}
-          {final && fox && (
-            <g>
-              <path d="M42 17H46V20H49V22H53V26H58V30H55V29H50V26H45V23H42Z" fill={ink} />
-              <path d="M44 19H46V22H51V24H53V27H56V28H54V27H51V25H47V23H44Z" fill="#ffac46" />
-              <path d="M43 11V6H42V2H41V-2H45V1H48V4H51V8H53V11H49V13H46V11Z" fill={ink} />
-              <path d="M44 9V6H43V1H44V3H47V5H50V9H51V10H47V9Z" fill="#ff7630" />
-              <path d="M46 9V6H48V8H49V11H47V9Z" fill="#fff1a0" />
-            </g>
-          )}
-          {final && !deer && !fox && (
-            <g transform="translate(21 0) scale(.62 1)">
-              <path d="M52 11H46V8H41V5H37V2H34V-3H40V-1H46V2H50V6H53Z" fill={ink} />
-              <path d="M51 9H47V7H42V4H38V1H36V-1H39V1H45V3H49V7H51Z" fill="#ffc364" />
-              <path d="M50 8H47V5H43V3H40V2H45V4H48V6H50Z" fill={pale} />
-            </g>
-          )}
-          {rank >= 1 && <path d="M47 12H54V13H49V15H47ZM42 21H46V23H50V25H46V23H42Z" fill="#ffc950" />}
-          {rank >= 2 && <path d="M50 10H52V13H53V15H52V17H50V15H48V13H50Z" fill={light} />}
-          {final && !deer && !fox && <path d="M50 8H53V11H52V13H50Z" fill="#ffc364" />}
-          <path d="M53 14H56V17H53Z" fill={ink} />
-          <path d="M53 14H54V15H53Z" fill="white" />
+          {deer &&
+            [0, 6].map((dx) => (
+              <g key={dx} transform={"translate(" + dx + " 0)"} stroke={ink} fill="none">
+                {[2.7, 1.3].map((width) => (
+                  <path
+                    key={width}
+                    strokeWidth={width}
+                    stroke={width > 2 ? ink : rank > 1 ? gold : pale}
+                    d={
+                      "M49 13Q46 7 47 5M47 8L44 7L43 5" +
+                      (rank ? "M47 6Q50 4 50 1" : "") +
+                      (rank > 1 ? "M44 6L40 7L38 4" : "")
+                    }
+                  />
+                ))}
+              </g>
+            ))}
+          <path
+            d={fox ? "M48 13L41 3Q48 3 52 10Q54 6 60 4L58 14" : "M49 16Q43 16 41 10Q47 9 51 13L56 9L58 14"}
+            fill={coat}
+          />
+          <path
+            d={fox ? "M48 12L45 7L51 11Z" : "M49 14L44 11L48 14"}
+            stroke="none"
+            fill={fox ? "#812143" : shade}
+          />
+          <path d="M46 18C45 10 58 8 60 15L65 18Q63 23 56 21L52 26L52 23L45 27L47 22L42 23Z" fill={coat} />
+          <path
+            d="M46 17Q49 21 54 18L60 17L64 18Q62 22 56 21L53 24L52 21L46 24L49 21Z"
+            fill={pale}
+            stroke="none"
+          />
+          <path
+            d={griffin ? "M58 15Q66 14 65 21Q63 18 58 19Z" : "M61 17Q67 16 64 19L62 19Z"}
+            fill={griffin ? gold : ink}
+          />
+          <path d="M52 15Q55 13 57 15Q55 19 52 15Z" fill={ink} />
+          <circle cx="55" cy="15.3" r=".7" fill="white" stroke="none" />
+          <path d="M45 20Q49 22 54 22L54 24Q49 25 44 22Z" fill={gold} />
+          {rank > 0 && <path d="M48 23L51 21L53 24L50 27Z" fill={light} />}
+          {rank >= 2 && <path d="M48 12L48 8L52 10L55 6L57 10L60 8L59 13L54 11Z" fill={gold} />}
         </g>
+        <path d="M48 23Q43 30 36 23" stroke={gold} fill="none" />
         {rider && (
           <>
-            <path d="M28 22H37V25H40V30H37V33H40V36H32V30H34V28H31V26H28Z" fill={ink} />
-            <path d="M29 22H36V26H38V28H35V26H31V25H29Z" fill="#254169" />
-            <path d="M34 30H37V34H39V35H33V32H34Z" fill="#af602b" />
-            <path d="M34 30H37V31H34Z" fill={pale} />
+            <path d="M28 22Q33 20 38 24Q40 25 37 31L33 30L34 27L29 26Z" fill="#213353" />
+            <path d="M33 29L38 30L37 33Q41 33 41 36H32Z" fill="#74352e" />
+            <path d="M33 30L38 31M33 35L40 35" stroke={gold} />
           </>
         )}
       </g>
       {leg(20, false, false)}
-      {leg(45, false, true)}
+      {leg(46, false, true)}
     </svg>
   );
 }
@@ -249,7 +255,7 @@ export function Mount({ save, quiet, moving }: { save: GameSave; quiet: boolean;
   return (
     <div className={s.mounted} data-moving={!quiet && moving}>
       <div className={s.rider}>
-        <DressedSprite wardrobe={save.wardrobe} />
+        <DressedSprite wardrobe={save.wardrobe} legend={save.legend} rider />
       </div>
       <Steed id={id} rank={mountRank(save.workshop, id)} rider moving={moving && !quiet} />
     </div>

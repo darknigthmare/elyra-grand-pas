@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { normalizeSave, STORAGE_KEY_V2, type GameSave } from "./gameEngine";
+import type { FestivalView } from "./solstice";
 import { parseGame } from "./saveGame";
 import { cloudWeek, type CloudSnapshot, type TeamView } from "./onlineModel";
 import { maxSteps, type GuildView, type Upgrade, type Attack } from "./guildModel";
@@ -467,6 +468,14 @@ export async function syncWorld(): Promise<WorldView> {
     }
     throw error;
   }
+}
+export async function readFestival() {
+  const seat = getWorld();
+  const member = seat && !seat.leaving ? seat.member : undefined;
+  const view = await request<FestivalView>({ action: "worldFestival", member });
+  const now = getWorld();
+  if (now?.member !== member || now?.leaving || now?.view.month !== view.month) return { ...view, mine: 0 };
+  return view;
 }
 export async function leaveWorld() {
   const seat = getWorld();

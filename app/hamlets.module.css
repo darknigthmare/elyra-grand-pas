@@ -69,7 +69,7 @@
   filter: drop-shadow(0 0 4px #ffb32f);
 }
 .smoke {
-  animation: burn 4s steps(9) infinite;
+  animation: burn 4s ease-in-out infinite;
   opacity: 0.5;
 }
 .actor {
@@ -80,7 +80,7 @@
   bottom: 9%;
   z-index: 1;
   left: 13%;
-  transition: left 2s steps(12);
+  transition: left 2s ease-in-out;
   background: radial-gradient(ellipse 42% 8% at 50% 91%, #111430aa 35%, transparent 100%);
 }
 .actor[data-side="1"] {
@@ -105,7 +105,7 @@
   left: 76%;
 }
 .actor svg {
-  animation: patrol 8s steps(16) infinite;
+  animation: patrol 8s ease-in-out infinite;
   filter: drop-shadow(0 2px 3px #241c3366);
 }
 .actor[data-side="1"] svg {
@@ -120,7 +120,7 @@
   height: 20%;
   background: #ffdb6c;
   clip-path: polygon(0 0, 100% 0, 100% 36%, 51% 100%, 0 36%);
-  animation: beckon 1.8s steps(4) infinite;
+  animation: beckon 1.8s ease-in-out infinite;
 }
 .actor[aria-pressed="true"] svg,
 .actor:hover svg,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Élyra · Mon sentier</string>
+    <string name="widget_description">Vos pas et la prochaine découverte du Grand Pas.</string>
+    <string name="widget_title">Élyra</string>
+    <string name="widget_intro">Le sentier vous attend</string>
+    <string name="widget_add">Activer dans Aventures</string>
+    <string name="widget_trail">Widget de marche</string>
+</resources>

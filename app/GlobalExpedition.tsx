@@ -4,11 +4,23 @@ import { Earth, Footprints, RefreshCw, LockKeyhole, BookOpen, UsersRound, Check,
 import { fmt, artwork } from "./Art";
 import { UNIVERSES } from "./gameData";
 import type { GameSave } from "./gameEngine";
-import { available, useWorldSeat, syncWorld, joinWorld, leaveWorld } from "./onlineClient";
+import { SolsticePanel } from "./SolsticePanel";
+import type { FestivalView } from "./solstice";
+import { readFestival, available, useWorldSeat, syncWorld, joinWorld, leaveWorld } from "./onlineClient";
 import { total, worldCampaign, worldMonth, worldLimit, type WorldView } from "./worldwide";
 import s from "./globalExpedition.module.css";
 
-export function GlobalExpedition({ save }: { save: GameSave }) {
+export function GlobalExpedition({
+  save,
+  commit,
+  festival = false,
+}: {
+  save: GameSave;
+  commit: (s: GameSave) => void;
+  festival?: boolean;
+}) {
+  const [fete, change] = useState(festival);
+  const [report, update] = useState<FestivalView | null>(null);
   const seat = useWorldSeat();
   const [last, show] = useState<WorldView | null>(null);
   const [discovery, toggle] = useState(false);
@@ -35,11 +47,14 @@ export function GlobalExpedition({ save }: { save: GameSave }) {
     lock.current = true;
     wait(true);
     warn("");
+    if (action !== "refresh") update(null);
     if (action !== "refresh") ask(false);
     try {
       if (action === "join") await joinWorld(month, discovery);
       else show(action === "leave" ? await leaveWorld() : await syncWorld());
+      if (fete) update(await readFestival());
     } catch (e) {
+      update(null);
       warn(e instanceof Error ? e.message : "Connexion impossible.");
     } finally {
       lock.current = false;
@@ -59,70 +74,96 @@ export function GlobalExpedition({ save }: { save: GameSave }) {
       clearInterval(timer);
       window.removeEventListener("online", refresh);
     };
-  }, [web]);
+  }, [web, fete]);
 
   return (
     <section className={s.panel} aria-label="Expédition mondiale">
-      <div
-        className={s.banner}
-        style={{
-          backgroundImage:
-            "linear-gradient(180deg,#07172a90,transparent 45%,#06162b 98%)," +
-            artwork(UNIVERSES[campaign.world].image),
-        }}
-      >
-        <div className="eyebrow">
-          <Earth size={16} />
+      <div className={s.tabs}>
+        <button disabled={busy} aria-pressed={!fete} onClick={() => change(false)}>
           Expédition mondiale
-        </div>
-        <h2>{campaign.title}</h2>
+        </button>
+        <button disabled={busy} aria-pressed={fete} onClick={() => change(true)}>
+          Fêtes des saisons
+        </button>
       </div>
-      <div className={s.meta}>Jusqu’au {end} à 23 h 59 UTC</div>
-      <p>{campaign.mission}</p>
-      <div className={s.board}>
-        {view ? (
-          <>
-            <div className={s.score}>
-              <strong>{fmt(steps)}</strong>
-              <span> / {fmt(campaign.goal)} pas</span>
+      {fete ? (
+        <SolsticePanel
+          save={save}
+          commit={commit}
+          month={month}
+          report={report?.month === month ? report : null}
+          member={
+            !!seat &&
+            !seat.leaving &&
+            seat.view.month === worldMonth() &&
+            seat.received >= (report?.mine ?? 0)
+          }
+          pending={busy}
+        />
+      ) : (
+        <>
+          <div
+            className={s.banner}
+            style={{
+              backgroundImage:
+                "linear-gradient(180deg,#07172a90,transparent 45%,#06162b 98%)," +
+                artwork(UNIVERSES[campaign.world].image),
+            }}
+          >
+            <div className="eyebrow">
+              <Earth size={16} />
+              Expédition mondiale
             </div>
-            <div
-              className={s.bar}
-              role="progressbar"
-              aria-label="Objectif mondial"
-              aria-valuenow={Math.min(steps, campaign.goal)}
-              aria-valuemin={0}
-              aria-valuemax={campaign.goal}
-            >
-              <i style={{ width: Math.min(100, (steps / campaign.goal) * 100) + "%" }} />
-              {campaign.chapters.slice(0, -1).map((ch) => (
-                <b key={ch.title} style={{ left: (ch.at / campaign.goal) * 100 + "%" }} />
-              ))}
-            </div>
-            <div className={s.stats}>
-              <span>
-                <UsersRound />
-                {fmt(view.participants)} participation{view.participants === 1 ? "" : "s"}
-              </span>
-              <span>
-                <Footprints />
-                {fmt(view.demo)} pas simulés
-              </span>
-            </div>
-            <div className={s.goal}>
-              {next ? (
-                fmt(next.at - steps) + " pas jusqu’au prochain récit"
-              ) : (
-                <>
-                  <Trophy /> Les quatre récits sont ouverts !
-                </>
-              )}
-            </div>
-          </>
-        ) : (
-          <div className={s.score}>Objectif · {fmt(campaign.goal)} pas</div>
-        )}
-      </div>
+            <h2>{campaign.title}</h2>
+          </div>
+          <div className={s.meta}>Jusqu’au {end} à 23 h 59 UTC</div>
+          <p>{campaign.mission}</p>
+          <div className={s.board}>
+            {view ? (
+              <>
+                <div className={s.score}>
+                  <strong>{fmt(steps)}</strong>
+                  <span> / {fmt(campaign.goal)} pas</span>
+                </div>
+                <div
+                  className={s.bar}
+                  role="progressbar"
+                  aria-label="Objectif mondial"
+                  aria-valuenow={Math.min(steps, campaign.goal)}
+                  aria-valuemin={0}
+                  aria-valuemax={campaign.goal}
+                >
+                  <i style={{ width: Math.min(100, (steps / campaign.goal) * 100) + "%" }} />
+                  {campaign.chapters.slice(0, -1).map((ch) => (
+                    <b key={ch.title} style={{ left: (ch.at / campaign.goal) * 100 + "%" }} />
+                  ))}
+                </div>
+                <div className={s.stats}>
+                  <span>
+                    <UsersRound />
+                    {fmt(view.participants)} participation{view.participants === 1 ? "" : "s"}
+                  </span>
+                  <span>
+                    <Footprints />
+                    {fmt(view.demo)} pas simulés
+                  </span>
+                </div>
+                <div className={s.goal}>
+                  {next ? (
+                    fmt(next.at - steps) + " pas jusqu’au prochain récit"
+                  ) : (
+                    <>
+                      <Trophy /> Les quatre récits sont ouverts !
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className={s.score}>Objectif · {fmt(campaign.goal)} pas</div>
+            )}
+          </div>
+        </>
+      )}
       {web ? (
         <>
           <div className={s.sync}>
@@ -188,7 +229,7 @@ export function GlobalExpedition({ save }: { save: GameSave }) {
               )}
             </>
           )}
-          {!seat && view && !completed && (
+          {!seat && view && (!completed || fete) && (
             <>
               <h3>Rejoindre les marcheurs</h3>
               <p>Partagez vos prochains pas de marche jusqu’à la fin du mois.</p>
@@ -203,7 +244,8 @@ export function GlobalExpedition({ save }: { save: GameSave }) {
               </label>
               <small className={s.notice}>
                 Ce serveur reçoit un identifiant aléatoire et les compteurs choisis, jusqu’à {fmt(worldLimit)}{" "}
-                pas. {save.totalSteps > 0 && "Vos " + fmt(save.totalSteps) + " pas précédents sont exclus. "}
+                pas. Ils alimentent le récit mondial et la fête de saison.{" "}
+                {save.totalSteps > 0 && "Vos " + fmt(save.totalSteps) + " pas précédents sont exclus. "}
                 Départ libre à tout moment.
               </small>
               <button className="gold" disabled={busy} onClick={() => run("join")}>
@@ -218,29 +260,34 @@ export function GlobalExpedition({ save }: { save: GameSave }) {
           continue ici hors connexion.
         </p>
       )}
-      <h3>Les quatre récits</h3>
-      {campaign.chapters.map(({ at, title, text }) =>
-        steps >= at ? (
-          <details className={s.story} key={title}>
-            <summary>
-              <BookOpen size={18} />
-              {title}
-              <span>{fmt(at)} pas</span>
-            </summary>
-            <p>{text}</p>
-          </details>
-        ) : (
-          <div className={s.locked} key={title}>
-            <LockKeyhole size={15} />
-            <span>{title}</span>
-            <small>{fmt(at)} pas</small>
-          </div>
-        ),
+      {!fete && (
+        <>
+          <h3>Les quatre récits</h3>
+          {campaign.chapters.map(({ at, title, text }) =>
+            steps >= at ? (
+              <details className={s.story} key={title}>
+                <summary>
+                  <BookOpen size={18} />
+                  {title}
+                  <span>{fmt(at)} pas</span>
+                </summary>
+                <p>{text}</p>
+              </details>
+            ) : (
+              <div className={s.locked} key={title}>
+                <LockKeyhole size={15} />
+                <span>{title}</span>
+                <small>{fmt(at)} pas</small>
+              </div>
+            ),
+          )}
+          <small className={s.note}>
+            La jauge additionne marche et simulation. Une expédition par mois UTC. Chaque palier révèle un
+            récit pour tous les joueurs du même serveur. La participation ne se renouvelle pas
+            automatiquement.
+          </small>
+        </>
       )}
-      <small className={s.note}>
-        La jauge additionne marche et simulation. Une expédition par mois UTC. Chaque palier révèle un récit
-        pour tous les joueurs du même serveur. La participation ne se renouvelle pas automatiquement.
-      </small>
     </section>
   );
 }

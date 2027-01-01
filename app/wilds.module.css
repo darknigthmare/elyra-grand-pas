@@ -73,6 +73,13 @@
   transform-origin: 50% 100%;
   scale: -1 1;
 }
+@media (min-width: 981px) {
+  :global(.world:has(.beacon)) .wild[data-flight="false"] {
+    left: 25%;
+    scale: 1;
+    animation: none;
+  }
+}
 .wild[data-flight="true"] {
   bottom: calc(116% - var(--floor));
   animation: fly 6s ease-in-out infinite alternate;
@@ -206,7 +213,7 @@
 .entryArt i {
   display: block;
   background: center/contain no-repeat;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .guide span {
   flex: none;

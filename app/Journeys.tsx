@@ -1,11 +1,24 @@
 import { useState, type CSSProperties } from "react";
-import { available, pendingEvents, speciesCount } from "./wilds";
+import { available, pendingEvents, regionIndex, speciesCount } from "./wilds";
 import { restoredCount } from "./oreane";
 import { scoutHint } from "./scouts";
 import { climateAlert } from "./climate";
+import { deepHint } from "./deep";
+import { hearthReady } from "./hearth";
 import { errand } from "./hamlets";
 import {
   Telescope,
+  Sailboat,
+  Compass as Mine,
+  Gem,
+  Egg,
+  Sprout,
+  Handshake,
+  Pickaxe,
+  Award,
+  CalendarHeart,
+  Smartphone,
+  Search,
   Landmark,
   MountainSnow,
   Bird,
@@ -50,6 +63,7 @@ import {
   Compass,
 } from "lucide-react";
 import { artwork, fmt, Reward, Pixel } from "./Art";
+import { portrait } from "./VillagerArt";
 import { UNIVERSES } from "./gameData";
 import { completedWorlds, type GameSave } from "./gameEngine";
 import { activeCompanion, friends } from "./rpg";
@@ -93,7 +107,24 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
   );
   const delivery = UNIVERSES.some((_, w) => errand(save, w).ready);
   const sanctuaries = restoredCount(save);
+  const [query, filter] = useState("");
+  const clean = (text: string) =>
+    text
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
   const cards = [
+    ["ocean", "Océan", deepHint(save, "ocean"), Sailboat, 0],
+    ["vault", "Donjon du jour", deepHint(save, "vault"), Mine, 3],
+    ["abyss", "Nacréa", deepHint(save, "abyss"), Gem, 6],
+    ["legends", "Équipement légendaire", save.legend.owned.length + " / 12 pièces", Award, 1],
+    ["festival", "Fêtes des saisons", "Transformer le paysage", CalendarHeart, 5],
+    ["widget", "Widget de marche", "Pas et prochaine découverte", Smartphone, 2],
+    ["pets", "Familiers", "Éclosion et élevage", Egg, 0],
+    ["garden", "Jardin botanique", "Semis et récoltes", Sprout, 5],
+    ["trades", "Métiers", "Quatre savoir-faire", Pickaxe, 1],
+    ["bonds", "Amitiés", "Les récits des habitants", Handshake, 0],
     ["titans", "Chant des titans", save.titans.won + " / 3 apaisés en solo", MountainSnow, 3],
     [
       "climate",
@@ -166,6 +197,16 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
     ["global", "Expédition mondiale", "La marche du mois", Earth, 6],
     ["cloud", "Sauvegarde cloud", "Retrouver sa partie", Cloud, 2],
   ] as const;
+  const groups = [
+    "Nouveaux horizons",
+    "Vie au village",
+    "Au fil des pas",
+    "Explorer",
+    "Personnage",
+    "Refuge et communauté",
+  ];
+  const offsets = [0, 6, 10, 16, 22, 29, cards.length];
+  const matches = (card: (typeof cards)[number]) => clean(card[1] + " " + card[2]).includes(clean(query));
   return (
     <section className={styles.page}>
       <header>
@@ -199,35 +240,55 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
           Explorer <ChevronRight size={17} />
         </span>
       </button>
-      {(["Au fil des pas", "Explorer", "Personnage", "Refuge et communauté"] as const).map((title, i) => (
-        <div className={styles.group} key={title}>
-          <h2>{title}</h2>
-          <div className={styles.tiles}>
-            {cards
-              .slice([0, 6, 12, 19][i], [6, 12, 19, cards.length][i])
-              .map(([kind, title, detail, Icon, idx]) => (
-                <button
-                  key={kind}
-                  aria-label={title}
-                  onClick={() => open({ kind })}
-                  style={
-                    {
-                      "--art": artwork(UNIVERSES[idx].image),
-                      "--shade": UNIVERSES[idx].accent,
-                    } as CSSProperties
-                  }
-                >
-                  <Icon />
-                  <span>
-                    <b>{title}</b>
-                    <small>{detail}</small>
-                  </span>
-                  <ChevronRight size={17} />
-                </button>
-              ))}
-          </div>
-        </div>
-      ))}
+      <label className={styles.find}>
+        <Search size={18} />
+        <input
+          aria-label="Chercher une aventure"
+          type="search"
+          placeholder="Chercher une aventure"
+          value={query}
+          onChange={(e) => filter(e.target.value)}
+        />
+      </label>
+      {hearthReady(save) && !query && <small>Une activité est prête dans Vie au village.</small>}
+      {!cards.some(matches) && <p role="status">Aucune aventure trouvée. Essayez un autre nom.</p>}
+      {groups.map(
+        (title, i) =>
+          cards.slice(offsets[i], offsets[i + 1]).some(matches) && (
+            <div className={styles.group} key={title}>
+              <h2>{title}</h2>
+              <div className={styles.tiles}>
+                {cards
+                  .slice(offsets[i], offsets[i + 1])
+                  .filter(matches)
+                  .map(([kind, title, detail, Icon, idx]) => (
+                    <button
+                      key={kind}
+                      aria-label={title}
+                      onClick={() =>
+                        open(
+                          kind === "field" ? { kind, initial: regionIndex(save.activeUniverseId) } : { kind },
+                        )
+                      }
+                      style={
+                        {
+                          "--art": artwork(UNIVERSES[idx].image),
+                          "--shade": UNIVERSES[idx].accent,
+                        } as CSSProperties
+                      }
+                    >
+                      <Icon />
+                      <span>
+                        <b>{title}</b>
+                        <small>{detail}</small>
+                      </span>
+                      <ChevronRight size={17} />
+                    </button>
+                  ))}
+              </div>
+            </div>
+          ),
+      )}
       <div className={styles.cinema}>
         <h2>
           <Clapperboard size={21} /> Cinématiques
@@ -522,10 +583,7 @@ export function Builder({ save, commit, quiet }: Editor) {
                       )
                     }
                   >
-                    <span
-                      className={styles.mini}
-                      style={{ backgroundImage: artwork("/portraits/" + id + ".svg") }}
-                    />
+                    <span className={styles.mini} style={{ backgroundImage: artwork(portrait(id)) }} />
                     <span>
                       {resident(id)}
                       <small>

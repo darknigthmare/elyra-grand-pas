@@ -1,6 +1,6 @@
 # Élyra — Chroniques du Grand Pas
 
-Au creux du Grand Arbre, quelqu’un frappe trois petits coups. Pour découvrir qui vous attend derrière la Porte de l’Aube, traversez sept mondes en pixel art et rapportez une trace de chacun au refuge. Vous pouvez jouer en marchant avec votre téléphone ou explorer toute la campagne en mode découverte.
+Au creux du Grand Arbre, quelqu’un frappe trois petits coups. Pour découvrir qui vous attend derrière la Porte de l’Aube, traversez sept mondes aux décors en pixel art et rapportez une trace de chacun au refuge. Vous pouvez jouer en marchant avec votre téléphone ou explorer toute la campagne en mode découverte.
 
 [Jeu sur Vercel](https://elyra-grand-pas.vercel.app) · [Version ChatGPT Sites](https://elyra-grand-pas.darknigthmare.chatgpt.site) · [Bible du jeu](docs/BIBLE_JEU.md)
 
@@ -30,6 +30,16 @@ La caméra se rapproche sur les 120 derniers pas avant une rencontre. **Réglage
 Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refuge** ou le **Journal**. Vous choisissez l’une des deux fins pour cette partie. Vous pouvez ensuite la relire et continuer à explorer.
 
 ## Aventures
+
+### Les escales de Nacréa
+
+La barre **Chercher une aventure** accepte les noms sans accents. Dans **Vie au village**, commencez par **Familiers**, puis **Jardin botanique** et **Métiers**. Le même trajet fait avancer une couvaison, trois parcelles et une commande. Les premières récoltes permettent de nourrir votre familier et de poursuivre les histoires de **14 habitants** dans **Amitiés**. [Guide du foyer](docs/FOYER.md)
+
+- **Océan** ouvre huit ports. Personnalisez votre bateau et choisissez un cap. Quatre ports connus ouvrent **Nacréa**, le neuvième monde. Descendez jusqu’à 1 240 m et retrouvez la cité des cristaux.
+- **Donjon du jour** propose chaque matin une autre carte de 30 pièces. Récupérez les trois sceaux, trouvez la sortie puis essayez d’améliorer votre record. [Guide des profondeurs](docs/PROFONDEURS.md)
+- **Équipement légendaire** permet d’essayer puis de forger douze pièces. La première cape devient accessible dès 350 pas. Les [quatre panoplies](docs/LEGENDES.md) se voient sur le voyageur animé, y compris à l’export de cartes postales.
+- **Fêtes des saisons** permet d’illuminer le ciel grâce aux contributions de l’[expédition mondiale](docs/EXPEDITION_MONDIALE.md). Les motifs obtenus restent disponibles après la fête. La participation est facultative et demande le service en ligne.
+- **Widget de marche** montre la prochaine découverte. Les [applications natives](docs/MOBILE.md) proposent aussi un widget d’écran d’accueil sur autorisation. Il affiche la dernière mise à jour du jeu.
 
 ### Au fil des pas
 
@@ -136,6 +146,8 @@ npm audit --omit=dev
 La [recette des aventures](docs/RECETTE_AVENTURES.md) détaille les essais hors ligne, les deux appareils, les simulations des capteurs et les limites de validation.
 
 La [recette de la traversée](docs/RECETTE_TRAVERSEE.md) donne les mesures de parallaxe et les vérifications des îles, de la seconde campagne, de la narration et des raids.
+
+La [recette Nacréa](docs/RECETTE_NACREA.md) couvre les dix activités, les silhouettes animées et la compatibilité des anciennes parties.
 
 La [recette Oréane](docs/RECETTE_OREANE.md) couvre les huit itinéraires, le jeu en cercle, les sauvegardes et les retours haptiques.
 

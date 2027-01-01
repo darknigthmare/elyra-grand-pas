@@ -12,3 +12,4 @@ android/local.properties
 *.keystore
 *.p12
 *.mobileprovision
+ios/ElyraWidget/Info.plist

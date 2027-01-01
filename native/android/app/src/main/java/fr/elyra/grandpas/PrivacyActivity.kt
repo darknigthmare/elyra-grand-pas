@@ -15,7 +15,9 @@ class PrivacyActivity : Activity() {
                 "Le jeu demande uniquement les totaux des sept derniers jours au plus, lors d’une lecture " +
                 "manuelle ou à la réouverture si vous avez activé cette option. Il ne modifie aucune donnée " +
                 "de santé. Les totaux de progression restent sur cet appareil, sauf si vous exportez votre " +
-                "partie. Vous pouvez retirer l’autorisation dans Health Connect et effacer la partie dans Élyra."
+                "partie. Si vous activez le widget, votre progression du jour et la prochaine découverte " +
+                "sont également visibles sur l’écran d’accueil. Désactivez-le dans le jeu pour effacer sa copie. " +
+                "Vous pouvez retirer l’autorisation dans Health Connect et effacer la partie dans Élyra."
             )
             .setPositiveButton("Fermer") { _, _ -> finish() }
             .setOnCancelListener { finish() }

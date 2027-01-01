@@ -43,113 +43,15 @@ import { RefugeScene } from "./RefugeScene";
 import { playCue } from "./soundscape";
 import ui from "./online.module.css";
 import styles from "./guild.module.css";
+import { GiantArt } from "./TitanArt";
 
 const camp: Camp = { hall: 0, tower: 0 };
 const village = villageSave();
 const strokes = Object.keys(attacks) as Attack[];
 const invitationLength = 24;
 
-// Symmetric half masks, from the wing tips towards the central axis.
-const masks = [
-  [
-    "   2    4        ",
-    "  23    24       ",
-    "  24   234   2   ",
-    "  224  24    24  ",
-    " 2 234224   234  ",
-    "22  2234   2234  ",
-    " 22332224 2444  2",
-    "  222  22442   22",
-    "        222322243",
-    "  222    12233323",
-    "   23322411124432",
-    "    2244233221143",
-    "      22144432122",
-    "    12 1111143211",
-    "   12322315514433",
-    "   12234321551224",
-    "    1223341111232",
-    "   21321224333242",
-    "  214421121243113",
-    " 122321 122112152",
-    " 21411  122342112",
-    " 121     11423223",
-    " 11       1123411",
-    "           121122",
-    "           121 13",
-    "            1  11",
-  ],
-  [
-    "  5               ",
-    "  45   3         ",
-    "  245  24        ",
-    "   244 234       ",
-    " 3224432434    5 ",
-    "  2334442234   4 ",
-    "2222333444234 244",
-    " 1222223444234232",
-    "   12433344323434",
-    "    1122224432334",
-    " 1122221111432212",
-    "  112343155143342",
-    "    1124415542234",
-    "      12214423214",
-    "   12432321112113",
-    " 1244321242333221",
-    " 142211 124423332",
-    " 121  11231243132",
-    " 1  1124311124342",
-    "    12311  112343",
-    "    121     11124",
-    "    1       12 11",
-    "           114   ",
-    "           11    ",
-  ],
-  [
-    "          4   4  ",
-    "   2      24  4  ",
-    "  23      234  4 ",
-    "  214     2144  2",
-    "  2134     214422",
-    " 223344    221233",
-    " 2132344  1223442",
-    " 2123234 12334412",
-    " 2122324213432123",
-    "12112323214421132",
-    "12111223212312134",
-    "12111232112134112",
-    "11211122312115514",
-    " 2111123212311552",
-    " 1111122112234212",
-    "  112211211124423",
-    "  112111111212341",
-    "  111 11212331122",
-    "  11 112234114132",
-    "  1  112411 12142",
-    "     1121   11124",
-    "      11      111",
-    "      1         1",
-  ],
-];
-const palette = [
-  ["#101b25", "#214f45", "#47a871", "#8effbd", "#ffeb7b"],
-  ["#151639", "#29327b", "#5373c3", "#7bebff", "#fff7b2"],
-  ["#23112e", "#772941", "#d75031", "#ffb65d", "#fffdd0"],
-];
-const silhouettes = masks.map((rows, i) =>
-  palette[i].map((_, color) =>
-    rows
-      .map((row, y) =>
-        [...row.slice(0, 17)]
-          .map((v, x) => (Number(v) === color + 1 ? "M" + x + " " + y + "h1v1h-1z" : ""))
-          .join(""),
-      )
-      .join(""),
-  ),
-);
 function Arena({ raid, quiet }: { raid: Raid; quiet: boolean }) {
   const boss = giant(raid.stage);
-  const id = raid.stage % masks.length;
   const remaining = Math.round((1000 * raid.hp) / boss.hp) / 10;
   return (
     <div
@@ -166,15 +68,7 @@ function Arena({ raid, quiet }: { raid: Raid; quiet: boolean }) {
       )}
       <div className={styles.mist} />
       {raid.hp > 0 ? (
-        <svg viewBox="0 0 34 26" className={styles.giant} shapeRendering="crispEdges" aria-hidden="true">
-          {["", "translate(34 0) scale(-1 1)"].map((t) => (
-            <g key={t} transform={t}>
-              {silhouettes[id].map((d, i) => (
-                <path key={i} d={d} fill={palette[id][i]} />
-              ))}
-            </g>
-          ))}
-        </svg>
+        <GiantArt className={styles.giant} stage={raid.stage} />
       ) : (
         <Trophy className={styles.trophy} size={85} />
       )}

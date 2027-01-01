@@ -91,7 +91,7 @@ class GameActivity : ComponentActivity() {
         // The interface is injected only into this packaged origin. No remote code
         // or iframe can request permissions or call the document picker.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            for (name in listOf("ElyraHealth", "ElyraExport", "ElyraHaptics")) {
+            for (name in listOf("ElyraHealth", "ElyraExport", "ElyraHaptics", "ElyraWidget")) {
                 WebViewCompat.addWebMessageListener(web, name, setOf(origin)) { _, message, _, main, _ ->
                     if (main && web.url == game) {
                         val body = runCatching { JSONObject(message.data ?: "") }.getOrNull()
@@ -99,6 +99,7 @@ class GameActivity : ComponentActivity() {
                             when (name) {
                                 "ElyraHealth" -> receive(body)
                                 "ElyraExport" -> exportFile(body)
+                                "ElyraWidget" -> TrailWidget.receive(this@GameActivity, body)
                                 "ElyraHaptics" -> if (web.hasWindowFocus()) {
                                     val feedback = when (body.optString("kind")) {
                                         "discovery" -> HapticFeedbackConstants.CLOCK_TICK

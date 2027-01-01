@@ -52,7 +52,7 @@ export function WardrobePanel({
           role="img"
           aria-label={description}
         >
-          <DressedSprite wardrobe={look} />
+          <DressedSprite wardrobe={look} legend={save.legend} impulse={!quiet && !portrait} />
         </div>
         <span className={s.badge}>
           <Shirt size={15} /> {count} / 24
