@@ -3,29 +3,13 @@ import { parseGame } from "../../saveGame";
 import { goals, type CloudSnapshot, type TeamView } from "../../onlineModel";
 import { change, digest, token, Problem } from "./storage";
 
-type Form = Record<string, unknown>;
+import { type Form, check, code, counter, badRequest, nickname } from "./input";
+import { guild } from "./guild";
 type Team = {
   goal: number;
   discovery: boolean;
   members: { name: string; id: string; motion: number; demo: number }[];
 };
-const badRequest = "Données invalides.";
-function check(valid: unknown, status = 400, message = badRequest): asserts valid {
-  if (!valid) throw new Problem(status, message);
-}
-function code(input: unknown, length: number) {
-  check(
-    typeof input === "string" && input.length === length && /^[0-9A-F]+$/.test(input),
-    400,
-    "Vérifiez le code saisi.",
-  );
-  return input;
-}
-function counter(input: unknown) {
-  check(typeof input === "number" && Number.isSafeInteger(input) && input >= 0);
-  return input;
-}
-
 function readSave(input: unknown) {
   try {
     if (
@@ -83,12 +67,7 @@ function expedition(body: Form) {
     if (action === "found" || action === "join") {
       if (!member) {
         check(team.members.length < 8, 409, "L’expédition compte déjà huit voyageurs.");
-        const name = typeof body.name === "string" ? body.name.trim().normalize("NFC") : "";
-        check(
-          /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'_-]{0,17}$/u.test(name),
-          400,
-          "Utilisez un pseudo de 1 à 18 lettres ou chiffres.",
-        );
+        const name = nickname(body.name);
         check(
           !team.members.some((m) => m.name.toLowerCase() === name.toLowerCase()),
           409,
@@ -154,9 +133,11 @@ export async function POST(request: Request) {
   const headers = { "cache-control": "private, no-store" };
   try {
     const body = await parse(request);
-    const value = await (["read", "push", "create", "delete"].includes(String(body.action))
-      ? cloud(body)
-      : expedition(body));
+    const value = await (String(body.action).startsWith("guild")
+      ? guild(body)
+      : ["read", "push", "create", "delete"].includes(String(body.action))
+        ? cloud(body)
+        : expedition(body));
     return Response.json(value, { headers });
   } catch (error) {
     const problem =

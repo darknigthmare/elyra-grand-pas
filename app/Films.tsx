@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { ChevronsRight, ChevronRight, Pause, Play, Clock, Check } from "lucide-react";
+import { useReadAloud } from "./Narration";
 import { artwork } from "./Art";
 import { Atmosphere } from "./Atmosphere";
 import { chapters } from "./chronicles";
@@ -96,8 +97,10 @@ export function Film({
       cut(scene + 1);
     }
   }
+  const voice = useReadAloud(text, cast?.id ?? "narrateur", paused, () => pause(false));
   const autoplay = useEffectEvent(next);
   const running = useEffectEvent(() => !document.hidden && !paused);
+  const silent = useEffectEvent(() => !voice.busy.current);
   useEffect(() => {
     let time = 0,
       last = performance.now();
@@ -105,7 +108,7 @@ export function Film({
       const now = performance.now();
       if (running()) time += Math.min(now - last, 250);
       last = now;
-      if (time >= 5250) {
+      if (running() && time >= 5250 && silent()) {
         clearInterval(timer);
         autoplay();
       }
@@ -138,6 +141,7 @@ export function Film({
           ))}
         </div>
         <footer>
+          {voice.control}
           <button aria-label={paused ? "Lire la scène" : "Pause cinéma"} onClick={() => pause(!paused)}>
             {paused ? <Play /> : <Pause />}
           </button>

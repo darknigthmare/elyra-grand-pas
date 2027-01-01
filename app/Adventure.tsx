@@ -12,6 +12,7 @@ import {
   Footprints,
   Trophy,
   ShieldCheck,
+  FlaskConical,
 } from "lucide-react";
 import { UNIVERSES, UNIVERSE_BY_ID, type UniverseId } from "./gameData";
 import { artwork, fmt, Reward } from "./Art";
@@ -46,6 +47,7 @@ import {
   type FriendId,
   type Slot,
 } from "./rpg";
+import { benefits, type Benefits } from "./forge";
 import s from "./adventure.module.css";
 
 type Party = { save: GameSave; commit: (s: GameSave) => void };
@@ -405,8 +407,8 @@ export function TravelerStyle({ save }: { save: GameSave }) {
   );
 }
 
-function spellText(id: FriendId, rank: number) {
-  const { heal, hit, focus } = assist(id, rank);
+function spellText(id: FriendId, rank: number, kit?: Benefits) {
+  const { heal, hit, focus } = assist(id, rank, kit);
   return [hit && hit + " dégâts", heal && "+" + heal + " PV", focus && "+" + focus + " ◆"]
     .filter(Boolean)
     .join(" · ");
@@ -454,7 +456,7 @@ function Companions({ save, commit }: Party) {
           <div className={s.stage} data-current={i === rank} key={at}>
             <span>
               {pet.forms[i]}
-              <strong>{spellText(id, i)}</strong>
+              <strong>{spellText(id, i, benefits(save.workshop))}</strong>
             </span>
             <span>{i === rank && allowed ? pet.skill : fmt(at) + " pas"}</span>
           </div>
@@ -482,7 +484,7 @@ function Companions({ save, commit }: Party) {
 function Wardrobe({ save, commit }: Party) {
   const [slot, setSlot] = useState<Slot>("weapon");
   const { rpg } = save;
-  const hero = stats(rpg);
+  const hero = stats(rpg, benefits(save.workshop));
   return (
     <section>
       <div className={s.kicker}>
@@ -583,6 +585,8 @@ function Duel({ save, commit }: Party) {
   const hero = stats(rpg);
   const move = intent(battle, duel);
   const exposed = move.kind === "exposed";
+  const breach = exposed ? (battle.kit?.breach ?? 0) : 0;
+  const { tonic, clarity } = save.workshop.inventory;
   const won = duel.boss === 0;
   const failed = lost(duel);
   const over = won || failed;
@@ -674,26 +678,54 @@ function Duel({ save, commit }: Party) {
           <div className={s.moves}>
             <button onClick={() => act("strike")}>
               <Sword />
-              Frappe<small>{move.kind === "wall" ? 0 : hero.strike * (exposed ? 2 : 1)} dégâts · +1 ◆</small>
+              Frappe
+              <small>
+                {move.kind === "wall" ? 0 : hero.strike * (exposed ? 2 : 1) + breach} dégâts · +1 ◆
+              </small>
             </button>
             <button onClick={() => act("guard")}>
               <ShieldCheck />
-              Garde<small>{move.kind === "pierce" ? "Percée !" : "Bloque"} · +1 ◆</small>
+              Garde
+              <small>
+                {move.kind === "pierce" ? "Percée !" : battle.kit?.guardHeal ? "Bloque +2 PV" : "Bloque"} · +
+                {battle.kit?.guardFocus ?? 1} ◆
+              </small>
             </button>
             <button disabled={duel.focus < 2} onClick={() => act("burst")}>
               <Sparkles />
-              Déferlante<small>{hero.burst * (exposed ? 2 : 1)} dégâts · −2 ◆</small>
+              Déferlante<small>{hero.burst * (exposed ? 2 : 1) + breach} dégâts · −2 ◆</small>
             </button>
             {friend ? (
               <button disabled={duel.used} onClick={() => act("assist")}>
                 <Familiar id={friend} rank={rank} />
                 {friends[friend].name}
-                <small>{duel.used ? "Déjà appelé" : spellText(friend, rank)}</small>
+                <small>{duel.used ? "Déjà appelé" : spellText(friend, rank, battle.kit)}</small>
               </button>
             ) : (
               <small>Partez avec un compagnon pour obtenir son aide.</small>
             )}
           </div>
+          {battle.kit &&
+            !!(tonic || clarity || duel.drank) &&
+            (duel.drank ? (
+              <div className={s.note}>Potion utilisée pour ce duel.</div>
+            ) : (
+              <>
+                <div className={s.note}>Une potion par duel. Elle bloque le coup et prend un tour.</div>
+                <div className={s.moves}>
+                  <button onClick={() => act("tonic")} disabled={!tonic || duel.hp === hero.life}>
+                    <FlaskConical />
+                    Vie × {tonic}
+                    <small>+16 PV</small>
+                  </button>
+                  <button onClick={() => act("clarity")} disabled={!clarity || duel.focus === 3}>
+                    <FlaskConical />
+                    Lune × {clarity}
+                    <small>Restaure les 3 ◆</small>
+                  </button>
+                </div>
+              </>
+            ))}
           <div className={s.note}>
             La déferlante et l’aide d’un compagnon interrompent toute attaque. À mi-vie, le gardien entre en
             fureur.

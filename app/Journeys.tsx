@@ -1,5 +1,13 @@
 import { useState, type CSSProperties } from "react";
 import {
+  Map as Islands,
+  DoorOpen,
+  Waypoints,
+  Castle,
+  Skull,
+  Anvil,
+  GitBranch,
+  Rabbit as MountIcon,
   Axe,
   BookOpen,
   CalendarDays,
@@ -64,6 +72,27 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
   const companion = activeCompanion(save);
   const cards = [
     [
+      "explore",
+      "Îles libres",
+      save.exploration.isles.filter((t) => t.cleared).length + " / 7 explorées",
+      Islands,
+      5,
+    ],
+    [
+      "dungeon",
+      "Donjon",
+      "Étage " + Math.min(3, 1 + save.exploration.halls.filter((t) => t.cleared).length) + " · cette semaine",
+      DoorOpen,
+      3,
+    ],
+    [
+      "echo",
+      "Nouvelle partie +",
+      save.ending ? save.echo.paths.filter((p) => p.sealed).length + " / 7 fils" : "Après la première fin",
+      Waypoints,
+      6,
+    ],
+    [
       "friends",
       "Compagnons",
       companion ? friends[companion].name + " à vos côtés" : "Choisir un allié",
@@ -72,8 +101,13 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
     ],
     ["boss", "Gardiens", save.rpg.victories.length + " / 7 vaincus", Swords, 3],
     ["gear", "Arsenal", save.rpg.victories.length * 3 + " / 21 reliques", Shield, 1],
+    ["craft", "Atelier", "Forge et alchimie", Anvil, 4],
+    ["skills", "Talents", "Arbre de compétences", GitBranch, 0],
+    ["mounts", "Montures", "Élever et chevaucher", MountIcon, 6],
     ["village", "Construction", save.village.owned.length + " / 6 bâtiments", Hammer, 5],
     ["coop", "Expéditions", "Marcher entre amis", Users, 4],
+    ["guild", "Guilde", "Refuge partagé", Castle, 1],
+    ["raid", "Raids", "Combats de colosses", Skull, 3],
     ["cloud", "Sauvegarde cloud", "Retrouver sa partie", Cloud, 2],
   ] as const;
   return (
@@ -109,25 +143,33 @@ export function Journeys({ save, open, quiet }: Menu & { quiet: boolean }) {
           Explorer <ChevronRight size={17} />
         </span>
       </button>
-      <div className={styles.tiles}>
-        {cards.map(([kind, title, detail, Icon, idx]) => (
-          <button
-            key={kind}
-            aria-label={title}
-            onClick={() => open({ kind })}
-            style={
-              { "--art": artwork(UNIVERSES[idx].image), "--shade": UNIVERSES[idx].accent } as CSSProperties
-            }
-          >
-            <Icon />
-            <span>
-              <b>{title}</b>
-              <small>{detail}</small>
-            </span>
-            <ChevronRight size={17} />
-          </button>
-        ))}
-      </div>
+      {(["Explorer", "Personnage", "Refuge et communauté"] as const).map((title, i) => (
+        <div className={styles.group} key={title}>
+          <h2>{title}</h2>
+          <div className={styles.tiles}>
+            {cards.slice([0, 3, 9][i], [3, 9, cards.length][i]).map(([kind, title, detail, Icon, idx]) => (
+              <button
+                key={kind}
+                aria-label={title}
+                onClick={() => open({ kind })}
+                style={
+                  {
+                    "--art": artwork(UNIVERSES[idx].image),
+                    "--shade": UNIVERSES[idx].accent,
+                  } as CSSProperties
+                }
+              >
+                <Icon />
+                <span>
+                  <b>{title}</b>
+                  <small>{detail}</small>
+                </span>
+                <ChevronRight size={17} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       <div className={styles.cinema}>
         <h2>
           <Clapperboard size={21} /> Cinématiques

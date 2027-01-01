@@ -15,11 +15,20 @@ Les douze sections qui suivent conservent la bible 1.0 comme référence histori
 
 ### Les aventures facultatives
 
-L’onglet **Aventures** ouvre des défis indépendants des sept traces. Les pas de découverte et de marche comptent dans la campagne. Seule une expédition réservée à la marche écarte les pas simulés de son propre objectif. Les combats, énigmes et choix de dialogue se jouent à l’arrêt.
+L’onglet **Aventures** ouvre des défis indépendants des sept traces. Les pas de découverte et de marche comptent dans la campagne. Les expéditions et les guildes réservées à la marche écartent les pas simulés de leur propre objectif. Les combats, énigmes et choix de dialogue se jouent à l’arrêt.
 
 - Les [quatre compagnons et sept gardiens](GARDIENS.md) offrent des styles de jeu différents. Les liens évoluent après 600 et 2 400 pas partagés. Chaque pas charge la réserve d’élan, limitée à 3 600. Chaque duel coûte 300 points. Les sept premières victoires distinctes donnent une collection de 21 reliques, à équiper dans l’arsenal.
-- Les sept cinématiques présentent chacune un lieu et deux personnages. Chaque plan reste environ 5,25 secondes à l’écran en lecture automatique. Dans Hélios-9, le choix de suivre le signal de Nyx modifie le plan de Sagan. La galerie suit l’ouverture des mondes. Le joueur peut suspendre, avancer, passer ou revoir un chapitre.
+- Les sept cinématiques présentent chacune un lieu et deux personnages. Chaque plan reste environ 5,25 secondes à l’écran en lecture automatique. Si la synthèse vocale française est activée, la lecture peut prolonger le plan. Les sous-titres restent disponibles. Dans Hélios-9, le choix de suivre le signal de Nyx modifie le plan de Sagan. La galerie suit l’ouverture des mondes. Le joueur peut suspendre, avancer, passer ou revoir un chapitre.
 - Les [expéditions et sauvegardes partagées entre appareils](EN_LIGNE.md) nécessitent un serveur et un choix explicite. Le code de groupe et la clé privée sont distincts. Les [applications mobiles](MOBILE.md) embarquent la campagne locale et rattrapent au plus sept journées de marche avec autorisation. Les jours précédents font avancer la route sans alimenter la quête du jour.
+
+### Les chemins au-delà de la Porte
+
+Le sol avance à chaque pas accepté, même après la dernière borne et sur un fil déjà noué. Le paysage et les trois plans d’objets suivent une seule caméra. Le jeu réduit les animations sur demande et positionne immédiatement le décor après une longue marche importée. La météo réelle est facultative sur le web et sans effet sur la progression.
+
+- Sur les [sept îles](EXPLORATION.md), le joueur choisit librement son chemin entre les cristaux. Les pas de la campagne donnent accès aux fragments de récit. Le donjon à trois étages change chaque lundi. Les déplacements sur une carte ne modifient jamais le compteur.
+- [L’atelier](FORGE.md) transforme les ressources de marche en équipement, potions et enchantements. Six points au maximum peuvent être répartis entre neuf talents. Les trois montures évoluent à 900 et 3 200 pas en selle. Un duel conserve les bonus présents à son ouverture.
+- Une [guilde](GUILDES.md) réunit jusqu’à douze joueurs. La marche des membres soutient deux bâtiments communs et donne des charges pour les raids. Un autre joueur peut enchaîner son attaque après un Écho. Les défaites des trois colosses marquent une progression collective, indépendante de la Porte.
+- Après une première fin, **Les sept fils** propose une nouvelle route par monde, de 1 000 à 2 200 pas par tranches de 200. À mi-chemin, le joueur prend une décision définitive. Un détour coûte 400 pas supplémentaires et révèle un secret. Chaque fil noué donne une fois 20 feuilles et 2 étincelles, ou 4 en cas de détour. Les sept fils permettent de choisir entre deux dénouements. Les sept secrets ouvrent un troisième choix. La première fin, les objets, les liens et le journal restent acquis.
 
 ### Les brèches
 

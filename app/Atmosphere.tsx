@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from "react";
 import type { Universe } from "./gameData";
 
-type Weather = Universe["ambient"];
+type Weather = Universe["ambient"] | "snow" | "clear" | "cloud";
 type AtmosphereProps = {
   weather: Weather;
   twilight: boolean;
@@ -50,7 +50,7 @@ function paintSky(ctx: CanvasRenderingContext2D, weather: Weather, twilight: boo
     if (meteor < 1.1) {
       for (let i = 0; i < 38; i++) {
         const travel = meteor * 110 - i;
-        ctx.globalAlpha = (1 - i / 38) * sin(PI * meteor / 1.1);
+        ctx.globalAlpha = (1 - i / 38) * sin((PI * meteor) / 1.1);
         dot(w * 0.76 - travel, h * 0.15 + travel / 2, "#ffecc8", 2);
       }
     }
@@ -69,24 +69,41 @@ function paintSky(ctx: CanvasRenderingContext2D, weather: Weather, twilight: boo
     }
   }
 
+  if (weather === "snow") {
+    for (let i = 0; i < 164 * density; i++) {
+      const drift = sin(i + t * 0.66) * 10;
+      const x = w * fraction(i * 0.618 + t * 0.019) + drift;
+      const y = h * fraction(i * 0.397 + t * (0.06 + (i % 3) * 0.024));
+      ctx.globalAlpha = 0.38 + (i % 6) * 0.1;
+      dot(x, y, "#effaff", 1 + (i % 2), 1 + (i % 2));
+    }
+  }
   if (weather === "rain") {
     for (let i = 0; i < 174 * density; i++) {
       const y = fraction(i * 0.4127 + t * (0.8 + (i % 5) * 0.15)) * h;
-      const x = fraction(i * 0.7185 - 0.18 * y / w) * w;
+      const x = fraction(i * 0.7185 - (0.18 * y) / w) * w;
       ctx.globalAlpha = 0.13 + (i % 4) * 0.08;
       for (let k = 0; k < (i % 3) + 1; k++) dot(x - k, y + k * 5, "#a7eaff", 1, 5);
       if (i % 5 === 0) {
         const splash = fraction(t * 2 + i * 0.357);
         ctx.globalAlpha = (1 - splash) * 0.65;
         const radius = round(5 * splash);
-        dot(fraction(i * 0.2352) * w - radius, (0.73 + 0.09 * fraction(i * 0.3456)) * h,
-          i % 2 ? "#87ffff" : "#ff8ae8", 2 * radius + 1);
+        dot(
+          fraction(i * 0.2352) * w - radius,
+          (0.73 + 0.09 * fraction(i * 0.3456)) * h,
+          i % 2 ? "#87ffff" : "#ff8ae8",
+          2 * radius + 1,
+        );
       }
     }
   }
   if (petals || weather === "aether") {
-    const colors = weather === "spores" ? ["#92e36b", "#439853"] :
-      weather === "aether" ? ["#fff9cf", "#a9efff"] : ["#ffe094", "#d97344"];
+    const colors =
+      weather === "spores"
+        ? ["#92e36b", "#439853"]
+        : weather === "aether"
+          ? ["#fff9cf", "#a9efff"]
+          : ["#ffe094", "#d97344"];
     for (let i = 0; i < 15 * density; i++) {
       const phase = i * 8.25 + t * 1.65;
       const x = fraction(i * 0.573 - t * 0.021) * w + 9 * sin(phase);
@@ -122,8 +139,14 @@ function paintSky(ctx: CanvasRenderingContext2D, weather: Weather, twilight: boo
     const x = w * fraction(i * 0.6191) + 9 * sin(phase);
     const y = h * (0.32 + fraction(i * i * 0.2398) * 0.56) + 11 * cos(phase * 0.9);
     ctx.globalAlpha = 0.5 + 0.49 * sin(phase * 1.45);
-    const color = weather === "spores" ? "#8aff94" :
-      weather === "aether" ? "#fff5ce" : i % 4 === 3 || dark ? "#78eaff" : "#ffda64";
+    const color =
+      weather === "spores"
+        ? "#8aff94"
+        : weather === "aether"
+          ? "#fff5ce"
+          : i % 4 === 3 || dark
+            ? "#78eaff"
+            : "#ffda64";
     if (weather === "runes" && i % 4 === 0) {
       for (let j = -3; j <= 3; j++) {
         dot(x + 3 - Math.abs(j), y + j, color);
@@ -132,7 +155,7 @@ function paintSky(ctx: CanvasRenderingContext2D, weather: Weather, twilight: boo
     } else if (i % 3 === 0) {
       dot(x, y, color);
     } else {
-      glint(x, y, color, 3 + i % 6);
+      glint(x, y, color, 3 + (i % 6));
     }
   }
   ctx.globalAlpha = 1;

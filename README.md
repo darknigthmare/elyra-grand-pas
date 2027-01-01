@@ -17,13 +17,18 @@ Dans la Vallée d’Élyra, vous rencontrez Lume à 2 000 pas, puis Milo à 2 35
 
 ## Du sentier à la Porte de l’Aube
 
-- **Mondes** ouvre l’atlas. Parcourez les aperçus avec les flèches ou les miniatures. Les seuils d’ouverture dépendent du total des pas. Seule la route choisie avance. Chaque monde possède vingt compositions à quatre plans dont la parallaxe suit vos pas.
+- **Mondes** ouvre l’atlas. Parcourez les aperçus avec les flèches ou les miniatures. Les seuils d’ouverture dépendent du total des pas. Seule la route choisie avance. Chaque monde possède vingt compositions à quatre plans. Le sol suit les pas, les reliefs lointains se déplacent plus lentement et les objets proches passent plus vite. Le décor continue de défiler après l’arrivée.
 - **Journal** rassemble les portraits, vos réponses et leurs suites. Filtrez les souvenirs par monde. Les 14 personnages proposent chacun deux choix. La récompense reste la même pour les deux réponses. Réclamez aussi la quête du monde actif dès que vous avez fait assez de pas dans ce monde aujourd’hui. Les quêtes se renouvellent à minuit, heure locale.
 - **Refuge** rassemble les traces. Pour en obtenir une, terminez une route et répondez à ses deux personnages. Chaque trace rapporte 80 feuilles et 8 étincelles, en plus des gains des rencontres. Chaque amélioration du Nid des Brèches ajoute 3 feuilles aux prochaines quêtes. Chaque niveau de l’Observatoire ajoute 1 étincelle.
 
 Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refuge** ou le **Journal**. Vous choisissez l’une des deux fins pour cette partie. Vous pouvez ensuite la relire et continuer à explorer.
 
 ## Aventures
+
+- **Îles libres** ouvre une carte isométrique par monde. Marchez pour débloquer les cristaux, puis touchez les cases ou utilisez le clavier pour les rejoindre. Les déplacements sur la carte ne créent aucun pas. Les sept arches cachent 21 fragments de récit.
+- **Donjon** renouvelle chaque lundi ses trois étages à énigmes. Les coffres se gagnent en jouant. Le premier étage est accessible tout de suite, les suivants après 300 et 900 pas cette semaine. Voir le [guide des cartes](docs/EXPLORATION.md).
+- **Artisanat**, **Talents** et **Montures** ouvrent [l’atelier d’Auréal](docs/FORGE.md). Tous les 300 pas, vous gagnez un minerai. Combinez sept recettes avec neuf talents et faites évoluer Fougère, Braise ou Nacre. Vos pas gardent leur valeur en selle.
+- **Nouvelle partie +** devient accessible après votre première fin. Dans *Les sept fils*, choisissez un chemin à mi-parcours de chaque route, puis nouez le fil à l’arrivée. Les routes directes totalisent 11 200 pas. Chaque détour ajoute 400 pas. Les sept détours ouvrent un troisième dénouement à 14 000 pas. Vous pouvez suspendre cette histoire et la reprendre sans perdre votre première fin.
 
 - **Compagnons** permet de partir avec Mousse dès le premier pas. Selon vos décisions et votre distance, Lume, Pico et Nova peuvent le rejoindre. Les pas aux côtés d’un allié renforcent sa compétence et le transforment à 600 puis à 2 400 pas.
 - **Gardiens** propose un duel facultatif par monde après le dernier repère. Vos pas remplissent la réserve d’élan. Une entrée coûte 300 points. Observez la prochaine attaque, parez le coup ou interrompez-le. Ouvrez ensuite **Arsenal** pour équiper les armes, armures et parures gagnées. Voir le [guide des sept duels](docs/GARDIENS.md).
@@ -32,6 +37,8 @@ Une fois les sept traces réunies, ouvrez la Porte de l’Aube depuis le **Refug
 - **Cinématiques** permet de revoir les trois scènes de chaque chapitre accessible. Vous pouvez avancer à votre rythme, mettre en pause ou passer une scène. Réduire les animations dans les réglages désactive le démarrage automatique à l’entrée dans un monde.
 
 ## Jouer à plusieurs et changer d’appareil
+
+Dans **Aventures → Guilde**, fondez un refuge à partager avec onze autres voyageurs au maximum. Vos pas alimentent le Grand foyer et l’Observatoire. Dans **Raids**, préparez une attaque en duo contre Aldor, Ourka et Vesper. Un entraînement avec Mousse est disponible hors ligne. Voir les [règles de guilde, d’invitation et de départ](docs/GUILDES.md).
 
 Sur un serveur configuré, **Expéditions** réunit deux à huit joueurs par code d’invitation. L’équipe choisit un objectif commun, de 2 000 à 100 000 pas, avec ou sans simulation. **Sauvegarde cloud** utilise une clé privée distincte, à conserver pour restaurer sa progression sur un autre navigateur. Ces deux options sont facultatives. Lisez le [guide du jeu en ligne](docs/EN_LIGNE.md) avant de partager un code ou d’activer les envois.
 
@@ -45,7 +52,11 @@ Ouvrez **Constellations** dans le voyage ou au refuge pour jouer à l’arrêt. 
 
 Chaque première réussite vous donne 12 feuilles et 2 étincelles et équipe une aura. Vous pouvez la retirer, en choisir une autre ou rejouer. Du niveau 1 au niveau 50, chaque nouveau repère après le départ, chaque rencontre résolue, chaque trace et chaque constellation comptent pour un niveau. Les énigmes restent facultatives pour ouvrir la Porte.
 
-La lumière suit l’heure locale. Touchez la météo pour fixer l’aube, le jour, le crépuscule ou la nuit, ou pour revenir au cycle automatique. La vue immersive masque les commandes principales. L’appareil photo prépare une carte de 1 536 × 864 pixels avec votre personnage, son aura et votre éventuel compagnon. Vous pouvez régler la lumière et le cadre de la carte avant de la télécharger en PNG.
+Dans **Réglages → Voix françaises**, activez la lecture des dialogues et des cinématiques. La synthèse vocale dépend du navigateur et des voix de l’appareil. Les sous-titres restent visibles.
+
+Sur le web, touchez la météo puis **Utiliser ma position une fois**. Avec votre accord, le navigateur demande un relevé à Open-Meteo en arrondissant vos coordonnées au dixième de degré. Le jeu ne conserve aucune position. Le relevé dure une heure au maximum et disparaît au rechargement. **Revenir au climat du monde** le retire immédiatement.
+
+La lumière suit l’heure locale. Touchez la météo pour fixer l’aube, le jour, le crépuscule ou la nuit, ou pour revenir au cycle automatique. La vue immersive masque les commandes principales. L’appareil photo prépare une carte de 1 536 × 864 pixels avec votre personnage, son aura, sa monture et votre éventuel compagnon. Vous pouvez régler la lumière et le cadre de la carte avant de la télécharger en PNG.
 
 ## Les sept univers
 
@@ -100,12 +111,14 @@ npm audit --omit=dev
 
 La [recette des aventures](docs/RECETTE_AVENTURES.md) détaille les essais hors ligne, les deux appareils, les simulations des capteurs et les limites de validation.
 
+La [recette de la traversée](docs/RECETTE_TRAVERSEE.md) donne les mesures de parallaxe et les vérifications des îles, de la seconde campagne, de la narration et des raids.
+
 ## Architecture du jeu
 
 - `app/gameData.ts` et `app/chronicles.ts` définissent les mondes, les quêtes, les rencontres et leurs suites.
 - `app/stepMotion.ts`, `app/gameEngine.ts` et `app/saveGame.ts` gèrent la détection, la progression et la sauvegarde.
 - `app/GrandPasGameV2.tsx`, `app/Book.tsx` et `app/GameDialog.tsx` relient les cinq écrans et leurs dialogues.
-- `app/worldVisualData.ts`, `app/Scenery.tsx` et `app/RefugeScene.tsx` composent les scènes. Les illustrations se trouvent dans `public/worlds/`, `public/assets/` et `public/portraits/`.
+- `app/worldVisualData.ts`, `app/Scenery.tsx`, `app/routeCamera.ts` et `app/RefugeScene.tsx` composent les scènes. Les illustrations se trouvent dans `public/worlds/`, `public/assets/` et `public/portraits/`.
 - `app/Atmosphere.tsx` anime les effets propres aux mondes. `app/score.ts` et `app/soundscape.ts` génèrent la musique et les sons dans le navigateur.
 - `app/starCharts.ts` et `app/Constellations.tsx` définissent les tracés, les indices et les commandes des énigmes. `app/Postcard.tsx` dessine les cartes postales.
 - `app/expansion.ts`, `app/Journeys.tsx`, `app/Seasonscape.tsx` et `app/Films.tsx` portent les cycles, les brèches, les terrasses et les scènes de chapitre.

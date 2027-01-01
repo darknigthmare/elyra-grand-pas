@@ -1,0 +1,427 @@
+.root {
+  --forge-color: #ffcf77;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.root small,
+.root p {
+  display: block;
+  color: #cedbed;
+  font-size: 14px;
+  line-height: 1.48;
+}
+.root p {
+  margin: 12px 0;
+}
+.root button {
+  border: 1px solid #72849466;
+  border-radius: 11px;
+  color: #daeaf7;
+  background: linear-gradient(145deg, #213957, #11243b);
+  font-size: 14px;
+  font-weight: 800;
+  gap: 6px;
+  padding: 5px 7px;
+}
+.root button[aria-pressed="true"],
+.root button:not(:disabled):hover {
+  background: linear-gradient(135deg, #79573977, #4b372a77);
+  border-color: #ffda8b;
+  color: var(--gold);
+}
+.root button:disabled {
+  opacity: 0.59;
+}
+.tabs,
+.switches,
+.tree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.tabs {
+  margin: 0 50px 16px 0;
+}
+.tabs button svg,
+.switches button svg {
+  flex-shrink: 0;
+}
+.root .hero {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  border: 1px solid #dfb771a6;
+  text-align: center;
+  overflow: hidden;
+  padding: 15px 8px;
+  background-size: cover;
+  background-position: center;
+}
+.root .hero:before {
+  content: "";
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+  background:
+    linear-gradient(#09172563, #0e1326dc),
+    radial-gradient(
+      circle at center,
+      color-mix(in srgb, var(--forge-color) 26%, transparent),
+      transparent 70%
+    );
+}
+.root .hero > svg {
+  color: #ffd579;
+  filter: drop-shadow(0 0 18px #ffa72b);
+}
+.root .hero h2,
+.root h2 {
+  color: #fff1cf;
+  margin: 4px 0;
+}
+.bank,
+.price,
+.bank > span,
+.price > span,
+.points,
+.level,
+.stats span,
+.tree strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.bank,
+.points {
+  font-weight: 850;
+  font-size: 17px;
+  color: var(--gold);
+  margin-top: 7px;
+}
+.bank > span:not(:first-child) {
+  margin-left: 7px;
+}
+.bank svg,
+.price svg {
+  width: 17px;
+  height: 17px;
+}
+.price span > svg:first-child,
+.bank > svg {
+  color: #90ddff;
+}
+.recipe {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  grid-template-areas: "badge name action" "badge effect action" "badge price action" ". missing action";
+  column-gap: 13px;
+  border: 1px solid #89a9b636;
+  background: #1a2e47cc;
+  padding: 13px;
+  border-radius: 13px;
+  align-items: center;
+  margin: 10px 0;
+}
+.name,
+.level {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--forge-color);
+}
+.name {
+  grid-area: name;
+}
+.effect {
+  grid-area: effect;
+  color: #daecf5;
+  font-size: 14px;
+}
+.price {
+  grid-area: price;
+  justify-content: flex-start;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.shortage {
+  grid-area: missing;
+}
+.recipe .shortage {
+  color: #ffb598;
+}
+.emblem {
+  grid-area: badge;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  color: var(--forge-color);
+  border: 1px solid var(--forge-color);
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#294660, #071122);
+}
+.root button.apply {
+  grid-area: action;
+  color: #ffe1a0;
+  min-width: 94px;
+}
+.root small.apply {
+  grid-area: action;
+  color: var(--forge-color);
+}
+.root .stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #051a2daa;
+  border: 1px solid #9abfcf33;
+  border-radius: 10px;
+  padding: 10px 4px;
+  gap: 7px;
+  font-size: 13px;
+  color: #d9ebff;
+  margin: 12px auto;
+}
+.stats b,
+.stats svg {
+  color: #ffdb97;
+}
+.tree {
+  gap: 12px;
+}
+.tree strong {
+  color: var(--forge-color);
+  line-height: 32px;
+}
+.tree button {
+  width: 100%;
+  margin-top: 10px;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+}
+.tree button:before {
+  position: absolute;
+  content: "";
+  width: 2px;
+  height: 10px;
+  background: var(--forge-color);
+  left: calc(50% - 1px);
+  top: -11px;
+  opacity: 0.5;
+}
+.tree button span {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  width: 22px;
+  border-radius: 100%;
+  background: #102036;
+  font-size: 12px;
+  color: var(--forge-color);
+}
+.tree button[aria-pressed="true"] {
+  color: var(--forge-color);
+  border-color: var(--forge-color);
+}
+.tree button[data-known="true"] span {
+  color: #12253b;
+  background: var(--forge-color);
+}
+.tree button[data-known="true"] {
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--forge-color) 28%, transparent);
+}
+.info {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #1c314aa6;
+  border: 1px solid #b5c4db3b;
+}
+.info strong,
+.hero strong {
+  color: var(--forge-color);
+}
+.info button.apply,
+.root .reset,
+.root button:global(.gold) {
+  margin-top: 10px;
+  width: 100%;
+}
+.root button:global(.gold) {
+  background: linear-gradient(#ffe69e, #ffb447);
+  color: #281b10;
+  font-size: 16px;
+}
+.root button:global(.gold):hover {
+  filter: brightness(1.05);
+}
+.progress {
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #5b71865c;
+  margin: 8px 0;
+}
+.progress span {
+  display: block;
+  background: var(--forge-color);
+  height: 100%;
+}
+.message {
+  position: sticky;
+  bottom: 2px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  pointer-events: none;
+  color: #b1ffca;
+  background: #092235e8;
+  padding: 8px 5px;
+  border-radius: 10px;
+}
+.message:empty {
+  display: none;
+}
+.preview {
+  margin: auto;
+  max-width: 210px;
+  filter: drop-shadow(0 6px 6px #05091eaa);
+}
+.mounted {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rider {
+  position: absolute;
+  inset: 3% 5% 6%;
+  clip-path: inset(0 0 34% 0);
+}
+.rider > div {
+  background-position: 33.333% center;
+}
+.animal {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.mounted .animal {
+  position: absolute;
+  bottom: 12%;
+  width: 166%;
+  left: -33%;
+  filter: drop-shadow(1px 2px 1px #0e0e21aa);
+}
+.animal g {
+  transform-box: fill-box;
+}
+.animal[data-moving="true"] .fore,
+.animal[data-moving="true"] .hind {
+  transform-origin: 50% 12%;
+  animation: gait 0.52s steps(6, end) infinite alternate;
+}
+.animal[data-moving="true"] .hind {
+  animation-direction: alternate-reverse;
+}
+.animal[data-moving="true"] .tail {
+  transform-origin: right center;
+  animation: flick 1s ease-in-out infinite alternate;
+}
+.animal[data-moving="true"] .saddle,
+.mounted[data-moving="true"] .rider {
+  animation: ride 0.52s steps(6, end) infinite;
+}
+.animal[data-moving="true"] .head {
+  transform-origin: center bottom;
+  animation: flick 0.52s ease-in-out infinite alternate;
+}
+@keyframes gait {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(25deg);
+  }
+}
+@keyframes flick {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes ride {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@media (max-width: 620px) {
+  .root .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tabs button {
+    flex-direction: column;
+  }
+  .recipe {
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas: "badge name" "badge effect" "price price" "missing missing" "action action";
+    padding: 10px;
+    gap: 4px 10px;
+  }
+  .price {
+    margin: 5px auto;
+  }
+  .recipe .apply {
+    margin-top: 5px;
+    text-align: center;
+  }
+  .emblem {
+    width: 39px;
+    height: 39px;
+  }
+  .tree,
+  .tabs,
+  .switches {
+    gap: 5px;
+  }
+  .root button {
+    font-size: 13px;
+    padding: 4px;
+  }
+  .tree button {
+    font-size: 12px;
+  }
+  .tree strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .tabs button,
+  .switches button,
+  .tree button {
+    font-size: 11px;
+    padding: 3px 1px;
+  }
+  .tabs {
+    margin-right: 44px;
+  }
+  .tree strong svg,
+  .switches button svg {
+    display: none;
+  }
+  .name small {
+    font-size: 12px;
+  }
+  .root .stats {
+    font-size: 12px;
+  }
+  .root .stats span {
+    gap: 3px;
+  }
+}

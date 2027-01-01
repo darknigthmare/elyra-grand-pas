@@ -24,7 +24,16 @@ import { Constellations } from "./Constellations";
 import { Postcard } from "./Postcard";
 import { Portrait, Quest } from "./Book";
 
+import { Explore } from "./ExplorePanel";
+import { Forge } from "./WorkshopPanel";
+import { Guild } from "./Guild";
+import { Echoes } from "./Echoes";
+import { WeatherPanel } from "./WeatherPanel";
+import type { SkyWeather } from "./weather";
+import { VoiceSwitch, Narrate } from "./Narration";
+
 export type Overlay =
+  | { kind: "explore" | "dungeon" | "guild" | "raid" | "craft" | "skills" | "mounts" | "echo" }
   | { kind: "film"; world: Universe }
   | { kind: "friends" | "gear" | "boss" | "season" | "village" | "cloud" | "coop" | "health" | "sky" }
   | { kind: "photo" | "stars" | "settings" | "stats" | "sensor" | "help" | "quest" | "reset" | "ending" }
@@ -44,6 +53,8 @@ type Props = {
   demo: () => void;
   replaceSave: (value: GameSave, fromCloud?: boolean) => void;
   commit: (value: GameSave) => void;
+  weather?: SkyWeather;
+  changeWeather: (w?: SkyWeather) => void;
   lightMode: LightMode;
   changeLight: (mode: LightMode) => void;
   twilight: boolean;
@@ -160,6 +171,7 @@ function SettingsPage({
           ))}
         </div>
       )}
+      <VoiceSwitch />
       <button className="action-row" role="switch" aria-checked={quiet} onClick={toggleQuiet}>
         Réduire les animations
         <i />
@@ -297,6 +309,26 @@ function Content(props: Props) {
   const { overlay, save, open, close, choose, claim, demo, replaceSave, answer, finish } = props;
   const w = UNIVERSE_BY_ID[save.activeUniverseId];
   switch (overlay.kind) {
+    case "explore":
+    case "dungeon":
+      return (
+        <Explore
+          section={overlay.kind}
+          save={save}
+          quiet={props.quiet}
+          commit={props.commit}
+          choose={choose}
+        />
+      );
+    case "guild":
+    case "raid":
+      return <Guild section={overlay.kind} save={save} quiet={props.quiet} />;
+    case "craft":
+    case "skills":
+    case "mounts":
+      return <Forge section={overlay.kind} save={save} quiet={props.quiet} commit={props.commit} />;
+    case "echo":
+      return <Echoes save={save} commit={props.commit} choose={choose} close={close} />;
     case "boss":
     case "friends":
     case "gear":
@@ -311,7 +343,12 @@ function Content(props: Props) {
     case "health":
       return <Health save={save} />;
     case "sky":
-      return <Lighting mode={props.lightMode} change={props.changeLight} world={w} />;
+      return (
+        <>
+          <Lighting mode={props.lightMode} change={props.changeLight} world={w} />
+          <WeatherPanel weather={props.weather} change={props.changeWeather} />
+        </>
+      );
     case "film":
       return <Film world={overlay.world} close={close} quiet={props.quiet} save={save} />;
     case "stars":
@@ -474,6 +511,7 @@ function Content(props: Props) {
           </div>
           <h2>{e.title}</h2>
           <p>{result ? consequence(e.id, overlay.choice) : e.text}</p>
+          <Narrate character={e.id} text={result ? consequence(e.id, overlay.choice) : e.text} />
           {result ? (
             <>
               <div className="trace">
@@ -512,6 +550,7 @@ function Content(props: Props) {
           {save.ending ? (
             <>
               <p>{finale[save.ending].text}</p>
+              <Narrate text={finale[save.ending].text} />
               <div className="trace">
                 <Sparkles />
                 Fin · {fmt(save.totalSteps)} pas
@@ -519,12 +558,16 @@ function Content(props: Props) {
               <button className="gold" onClick={() => choose(w.id)}>
                 Continuer à explorer
               </button>
+              <button className="action-row" onClick={() => open({ kind: "echo" })}>
+                Nouvelle partie +<ChevronRight />
+              </button>
             </>
           ) : (
             <>
               <p>
                 {lumeStory(save.journal)?.arrival} {finale.intro}
               </p>
+              <Narrate text={finale.intro} />
               {(["home", "road"] as const).map((id) => (
                 <button key={id} className="choice" onClick={() => finish(id)}>
                   {finale[id].choice}

@@ -36,7 +36,7 @@ import styles from "./online.module.css";
 
 export { recordExpedition, pauseOnline, useOnline } from "./onlineClient";
 
-function listen(callback: () => void) {
+export function listen(callback: () => void) {
   window.addEventListener("online", callback);
   window.addEventListener("offline", callback);
   return () => {
@@ -45,7 +45,7 @@ function listen(callback: () => void) {
   };
 }
 
-function useOperation() {
+export function useOperation() {
   const [busy, block] = useState(false);
   const [problem, warn] = useState("");
   async function run(task: () => Promise<void>) {
@@ -73,10 +73,10 @@ function useOperation() {
   };
 }
 
-function clean(input: string) {
+export function clean(input: string) {
   return input.toUpperCase().replace(/[\s-]/g, "");
 }
-function Code({ value, secret = false }: { value: string; secret?: boolean }) {
+export function Code({ value, secret = false }: { value: string; secret?: boolean }) {
   const [label, setLabel] = useState("Copier");
   async function copy() {
     try {

@@ -1,5 +1,6 @@
 import type { GameSave } from "./gameEngine";
 import { UNIVERSES, UNIVERSE_BY_ID, type UniverseId } from "./gameData";
+import { benefits, validBenefits, drink, type Benefits } from "./forge";
 import { lumeStory } from "./chronicles";
 
 export const COST = 300;
@@ -198,7 +199,7 @@ export const guardians: Record<UniverseId, Guardian> = {
   },
 };
 
-export type Action = "strike" | "guard" | "burst" | "assist";
+export type Action = "strike" | "guard" | "burst" | "assist" | "tonic" | "clarity";
 // Keep a bounded log of choices. Health, moves and damage are reconstructed
 // from this log, so a reload cannot heal the hero or reset the ally's spell.
 type Battle = {
@@ -207,6 +208,7 @@ type Battle = {
   rank: number;
   actions: Action[];
   rematch: boolean;
+  kit?: Benefits;
 };
 export type RpgState = {
   charge: number;
@@ -275,31 +277,39 @@ export function equip(save: GameSave, slot: Slot, id: UniverseId | null) {
   return update(save, { [slot]: id });
 }
 
-export function stats(rpg: RpgState) {
+export function stats(rpg: RpgState, kit = rpg.battle?.kit) {
   const weapon = rpg.weapon && guardians[rpg.weapon];
   const armor = rpg.armor && guardians[rpg.armor];
   return {
-    life: 36 + (armor?.vitality ?? 0),
-    defense: armor?.defense ?? 0,
-    strike: 8 + (weapon?.power ?? 0),
-    burst: 20 + (weapon?.burst ?? 0),
+    life: 36 + (armor?.vitality ?? 0) + (kit?.life ?? 0),
+    defense: (armor?.defense ?? 0) + (kit?.defense ?? 0),
+    strike: 8 + (weapon?.power ?? 0) + (kit?.strike ?? 0),
+    burst: 20 + (weapon?.burst ?? 0) + (kit?.burst ?? 0),
   };
 }
 
-export function assist(friend: FriendId, rank: number) {
-  return {
+export function assist(friend: FriendId, rank: number, kit?: Benefits) {
+  const spell = {
     mousse: { heal: 12 + rank * 5, hit: 0, focus: 1 },
     lume: { heal: 5 + rank * 3, hit: 10 + rank * 4, focus: 0 },
     pico: { heal: 0, hit: 4 + rank * 4, focus: 2 },
     nova: { heal: 0, hit: 17 + rank * 5, focus: 0 },
   }[friend];
+  return { ...spell, hit: spell.hit + (kit?.assistHit ?? 0), heal: spell.heal + (kit?.assistHeal ?? 0) };
 }
 
 export function startBattle(save: GameSave, id: UniverseId): GameSave {
   if (save.rpg.battle || save.rpg.charge < COST || !canChallenge(save, id)) return save;
   const friend = activeCompanion(save);
   const rank = friend ? rankOf(save.rpg.bonds[friend]) : 0;
-  const battle: Battle = { id, actions: [], friend, rank, rematch: save.rpg.victories.includes(id) };
+  const battle: Battle = {
+    id,
+    actions: [],
+    friend,
+    rank,
+    kit: benefits(save.workshop),
+    rematch: save.rpg.victories.includes(id),
+  };
   return update(save, { charge: save.rpg.charge - COST, battle });
 }
 
@@ -312,6 +322,7 @@ type Duel = {
   focus: number;
   turn: number;
   used: boolean;
+  drank: boolean;
   dealt: number;
   taken: number;
   healed: number;
@@ -337,30 +348,59 @@ export function intent(battle: Battle, duel: Duel) {
 
 function resolve(rpg: RpgState, battle: Battle, duel: Duel, action: Action): Duel | null {
   const { friend, rank } = battle;
-  const hero = stats(rpg);
+  const hero = stats(rpg, battle.kit);
   const guardian = guardians[battle.id];
   if (duel.boss === 0 || duel.hp === 0 || duel.turn >= MAX_TURNS) return null;
   if (action === "burst" && duel.focus < 2) return null;
   if (action === "assist" && (!friend || duel.used)) return null;
+  const potion = action === "tonic" || action === "clarity";
+  if (
+    potion &&
+    (duel.drank || !battle.kit || (action === "tonic" ? duel.hp === hero.life : duel.focus === 3))
+  )
+    return null;
   const move = intent(battle, duel);
-  const spell = action === "assist" && friend ? assist(friend, rank) : null;
+  const spell = action === "assist" && friend ? assist(friend, rank, battle.kit) : null;
   const power =
     action === "strike" ? (move.kind === "wall" ? 0 : hero.strike) : action === "burst" ? hero.burst : 0;
-  const dealt = Math.min(duel.boss, (move.kind === "exposed" ? 2 : 1) * power + (spell?.hit ?? 0));
-  const blocked = action === "burst" || !!spell || (action === "guard" && move.kind !== "pierce");
+  const dealt = Math.min(
+    duel.boss,
+    (move.kind === "exposed" && power ? 2 * power + (battle.kit?.breach ?? 0) : power) + (spell?.hit ?? 0),
+  );
+  const blocked = potion || action === "burst" || !!spell || (action === "guard" && move.kind !== "pierce");
   const taken = blocked || dealt === duel.boss ? 0 : Math.min(duel.hp, Math.max(0, move.hit - hero.defense));
   const drained = move.kind === "drain" ? Math.min(taken, guardian.life - duel.boss + dealt) : 0;
-  const healed = Math.min(hero.life - duel.hp, spell?.heal ?? 0);
+  const healed = Math.min(
+    hero.life - duel.hp,
+    action === "tonic"
+      ? 16
+      : action === "guard" && blocked
+        ? (battle.kit?.guardHeal ?? 0)
+        : (spell?.heal ?? 0),
+  );
   const focus =
-    move.kind === "frost" && taken
-      ? 0
-      : Math.min(3, duel.focus + (action === "burst" ? -2 : (spell?.focus ?? 1)));
+    action === "clarity"
+      ? 3
+      : move.kind === "frost" && taken
+        ? 0
+        : Math.min(
+            3,
+            duel.focus +
+              (action === "burst"
+                ? -2
+                : action === "tonic"
+                  ? 0
+                  : action === "guard"
+                    ? (battle.kit?.guardFocus ?? 1)
+                    : (spell?.focus ?? 1)),
+          );
   return {
     hp: duel.hp - taken + healed,
     boss: duel.boss - dealt + drained,
     turn: duel.turn + 1,
     focus,
     used: duel.used || !!spell,
+    drank: duel.drank || potion,
     dealt,
     taken,
     healed,
@@ -370,11 +410,12 @@ function resolve(rpg: RpgState, battle: Battle, duel: Duel, action: Action): Due
 
 function replay(rpg: RpgState, battle: Battle) {
   let duel: Duel | null = {
-    hp: stats(rpg).life,
+    hp: stats(rpg, battle.kit).life,
     boss: guardians[battle.id].life,
     turn: 0,
-    focus: 0,
+    focus: battle.kit?.initial ?? 0,
     used: false,
+    drank: false,
     dealt: 0,
     taken: 0,
     healed: 0,
@@ -406,9 +447,13 @@ export function takeTurn(save: GameSave, action: Action): GameSave {
   const { battle } = rpg;
   const duel = duelOf(rpg);
   if (!battle || !duel) return save;
+  const potion = action === "tonic" || action === "clarity";
+  if (potion && !save.workshop.inventory[action]) return save;
   const next = resolve(rpg, battle, duel, action);
   if (!next) return save;
-  const result = update(save, { battle: { ...battle, actions: [...battle.actions, action] } });
+  const result = update(potion ? drink(save, action) : save, {
+    battle: { ...battle, actions: [...battle.actions, action] },
+  });
   if (next.boss || rpg.victories.includes(battle.id)) return result;
   result.rpg.victories = [...rpg.victories, battle.id];
   result.leaves = Math.min(Number.MAX_SAFE_INTEGER, result.leaves + PRIZE.leaves);
@@ -452,10 +497,14 @@ export function normalizeRpg(value: unknown, save: GameSave): RpgState {
   if (
     !Array.isArray(b.actions) ||
     b.actions.length > MAX_TURNS ||
-    !b.actions.every((a) => ["strike", "guard", "burst", "assist"].includes(a))
+    !b.actions.every((a) => ["strike", "guard", "burst", "assist", "tonic", "clarity"].includes(a)) ||
+    (b.actions.some((a) => a === "tonic" || a === "clarity") && !save.workshop.consumed)
   )
     return state;
+  const kit = validBenefits(save.workshop, b.kit);
+  if (b.kit !== undefined && !kit) return state;
   const battle = {
+    ...(kit ? { kit } : {}),
     id: b.id,
     friend: b.friend,
     rank: b.rank,

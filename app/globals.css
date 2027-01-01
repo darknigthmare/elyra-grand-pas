@@ -2196,3 +2196,77 @@ dialog[data-page="film"] .sheet {
     gap: 0;
   }
 }
+dialog:is(
+  [data-page="explore"],
+  [data-page="dungeon"],
+  [data-page="guild"],
+  [data-page="raid"],
+  [data-page="craft"],
+  [data-page="skills"],
+  [data-page="mounts"],
+  [data-page="echo"]
+) {
+  width: min(var(--panel-width, 700px), calc(100% - 24px));
+  --pad: clamp(14px, 2.4vw, 25px);
+}
+dialog:is([data-page="explore"], [data-page="dungeon"]) {
+  --panel-width: 920px;
+}
+dialog:is([data-page="guild"], [data-page="raid"]) {
+  --panel-width: 780px;
+}
+.voice-ctl {
+  color: var(--gold);
+  font-size: 14px;
+  gap: 8px;
+  min-height: 44px;
+}
+dialog[data-page="film"] .voice-ctl {
+  width: 42px;
+}
+dialog[data-page="film"] .voice-ctl span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+dialog[data-page="sky"] a {
+  color: var(--gold);
+}
+.echo-cover,
+.scenery[data-echo="true"] .panorama {
+  filter: hue-rotate(28deg) saturate(1.25);
+}
+.scenery[data-echo="true"] .scene-light {
+  background: linear-gradient(130deg, #3727866b, #e36be326 30%, #66ffcd20 55%, #5a71ec4b);
+}
+.scenery:is([data-climate="cloud"], [data-climate="rain"], [data-climate="snow"]) .scene-light {
+  background: linear-gradient(165deg, #5969819c, transparent 70%);
+}
+.scenery[data-climate="snow"] .scene-light {
+  background: linear-gradient(#c0e0ff44, transparent 58%, #ddeeff70);
+}
+.scenery:not([data-camera]) .prop {
+  visibility: hidden;
+}
+.echo-metric {
+  display: block;
+  margin: 10px 0;
+  color: #d4ddea;
+}
+.voice-ctl + .gold,
+.voice-ctl + .trace {
+  margin-top: 12px;
+}
+dialog[data-page="film"] .voice-ctl:has(span) {
+  padding: 0;
+}
+@media (max-width: 380px) {
+  dialog[data-page="film"] footer {
+    gap: 3px;
+  }
+  dialog[data-page="film"] footer button {
+    font-size: 13px;
+    padding: 3px;
+  }
+}

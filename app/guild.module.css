@@ -1,0 +1,237 @@
+.nav,
+.line,
+.bar,
+.line span,
+.tag,
+.shield,
+.actions button span,
+.member strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nav {
+  padding-right: 44px;
+  flex-wrap: wrap;
+}
+.nav button {
+  gap: 5px;
+  padding: 5px 10px;
+}
+.title,
+.member {
+  overflow-wrap: anywhere;
+}
+.hall,
+.arena {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #f8d48f68;
+  isolation: isolate;
+}
+.hall {
+  max-height: 365px;
+  display: grid;
+  align-content: center;
+}
+.arena {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  grid-template-rows: 1fr auto auto;
+  height: clamp(215px, 33dvh, 310px);
+  gap: 8px;
+  padding: 8px 13px 15px;
+  background:
+    linear-gradient(#030d2490, #0a082034 37%, #061328 92%),
+    var(--image) center/cover;
+}
+.giant,
+.trophy {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  filter: drop-shadow(0 7px 3px #010519a6)
+    drop-shadow(0 0 17px color-mix(in srgb, var(--glow) 63%, transparent));
+}
+.giant {
+  animation: breathe 3s ease-in-out infinite;
+  transform-origin: center;
+}
+.trophy {
+  color: #ffd971;
+  width: 96px;
+}
+.mist {
+  position: absolute;
+  z-index: -1;
+  inset: 3% 6% 25%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  opacity: 0.52;
+}
+.arena strong {
+  text-shadow: 0 2px 6px #000;
+  font: 600 clamp(17px, 3vw, 24px) / 1.2 var(--serif);
+  color: #fff9e1;
+  text-align: center;
+}
+.tag,
+.shield {
+  position: absolute;
+  top: 10px;
+  background: #081427e6;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 9px;
+  color: var(--glow);
+  z-index: 1;
+}
+.tag {
+  left: 10px;
+}
+.shield {
+  right: 10px;
+  color: #ffeeb7;
+}
+.float {
+  position: absolute;
+  top: 28%;
+  left: 62%;
+  font-size: 26px;
+  color: #fff0a5;
+  font-weight: 900;
+  animation: hit 1.1s ease-out both;
+  text-shadow: 0 2px 3px #040d1b;
+}
+@keyframes hit {
+  from {
+    transform: translateY(25px) scale(0.8);
+  }
+  to {
+    transform: translateY(-56px) scale(1.25);
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(5px) scale(0.98);
+  }
+}
+.arena[data-still="true"] .giant {
+  animation: none;
+}
+.meter {
+  position: relative;
+  isolation: isolate;
+  background: #110d1f;
+  overflow: hidden;
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  width: min(92%, 480px);
+  min-height: 21px;
+}
+.meter span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #9e2f5e, #ed5861);
+  z-index: -1;
+  transition: width 0.34s;
+}
+.meter b {
+  font-size: 12px;
+  text-shadow:
+    0 1px 2px #111,
+    0 1px 4px #111;
+}
+.line,
+.bar {
+  justify-content: space-between;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.line {
+  color: #ffe2a1;
+  font-weight: 750;
+}
+.bar {
+  font-size: 13px;
+  color: #bee1ed;
+  margin-top: -10px;
+}
+.actions,
+.projects,
+.form {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.actions button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 3px;
+}
+.actions button span {
+  font-size: 12px;
+  color: #ffd870;
+  gap: 3px;
+}
+.actions svg,
+.member svg {
+  color: #ffdc91;
+}
+.actions small {
+  font-size: 12px;
+  font-weight: 600;
+}
+.form,
+.projects {
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+}
+.projects > div {
+  display: grid;
+  gap: 6px;
+  grid-template-rows: auto 1fr auto;
+  padding: 12px;
+}
+.projects strong {
+  color: #ffdf91;
+}
+.member {
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid #fff2;
+}
+.member strong {
+  font-size: 15px;
+}
+.last {
+  color: #9df2c5 !important;
+  text-align: center;
+  line-height: 1.35 !important;
+}
+@media (max-width: 370px) {
+  .nav button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .line {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .line span {
+    gap: 4px;
+  }
+  .actions button,
+  .actions small {
+    font-size: 12px;
+  }
+  .bar {
+    gap: 4px;
+  }
+}

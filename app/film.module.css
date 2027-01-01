@@ -35,6 +35,7 @@
   height: min(81dvh, 670px);
   min-height: 290px;
   overflow: hidden;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

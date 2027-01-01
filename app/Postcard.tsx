@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Frame, Moon } from "lucide-react";
 import { charts } from "./starCharts";
 import { embeddedArt } from "./Art";
-import { activeCompanion, friends } from "./rpg";
+import { activeCompanion, friends, rankOf } from "./rpg";
+import { Mount } from "./WorkshopPanel";
+import { mountRank, mounts } from "./forge";
 import { companionSprite } from "./Adventure";
 import { UNIVERSE_BY_ID, type Universe } from "./gameData";
 import type { GameSave } from "./gameEngine";
@@ -19,6 +21,18 @@ async function load(path: string) {
   img.src = embeddedArt.get(path) ?? path;
   await img.decode();
   return img;
+}
+
+// Reuse the exact mounted sprite. The expanded viewport preserves the
+// griffon's wing and the fox's high tail outside the original viewBox.
+async function mountImage(container: HTMLDivElement | null) {
+  const shape = container?.querySelector("svg")?.cloneNode(true) as SVGSVGElement | undefined;
+  if (!shape) throw new Error("Monture absente");
+  shape.setAttribute("viewBox", "-6 -2 80 50");
+  shape.setAttribute("width", "400");
+  shape.setAttribute("height", "250");
+  const source = new XMLSerializer().serializeToString(shape);
+  return load("data:image/svg+xml," + encodeURIComponent(source));
 }
 
 function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
@@ -83,7 +97,10 @@ function paint(
   world: Universe,
   panorama: HTMLImageElement,
   sprite: HTMLImageElement,
-  lume: HTMLImageElement | null,
+  ally: HTMLImageElement | null,
+  allyColor: string,
+  allyRank: number,
+  mount: HTMLImageElement | null,
   aura: string,
   night: boolean,
   frame: boolean,
@@ -99,7 +116,7 @@ function paint(
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
 
-  const x = 1062;
+  const x = mount ? 1110 : 1062;
   const y = ground[world.order - 1];
   const glow = (cx: number, cy: number, radius: number, color: string) => {
     const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
@@ -112,16 +129,40 @@ function paint(
   if (aura) glow(x, y - 140, 246, aura + "cf");
   ctx.fillStyle = "#071820a1";
   ctx.beginPath();
-  ctx.ellipse(x, y, 116, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y, mount ? 139 : 116, 14, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.imageSmoothingEnabled = false;
   ctx.shadowColor = aura || "#14151e";
   ctx.shadowBlur = aura ? 18 : 8;
-  ctx.drawImage(sprite, 0, 0, sprite.width / 4, sprite.height, x - 110, y - 382, 220, 440);
-  if (lume) {
-    glow(x - 138, y - 232, 100, "#ffe672d9");
-    ctx.shadowColor = "#ffe08a";
-    ctx.drawImage(lume, x - 178, y - 272, 80, 80);
+  if (mount) {
+    // Frame two is the same seated torso as the in-game rider.
+    const cell = sprite.naturalWidth / 4;
+    ctx.drawImage(sprite, cell, 0, cell, sprite.naturalHeight * 0.66, x - 92, y - 345, 184, 246);
+    ctx.drawImage(mount, x - 200, y - 235, 400, 250);
+  } else {
+    ctx.drawImage(sprite, 0, 0, sprite.width / 4, sprite.height, x - 110, y - 382, 220, 440);
+  }
+  if (ally) {
+    const cx = x - (mount ? 172 : 138),
+      cy = y - (mount ? 251 : 232);
+    ctx.save();
+    ctx.translate(cx, cy);
+    glow(0, 0, 100, allyColor + "c2");
+    ctx.shadowColor = allyColor;
+    ctx.fillStyle = allyColor;
+    if (allyRank === 2) {
+      ctx.fill(
+        new Path2D(
+          "M-15 -6L-62 -24L-57 -5L-44 0H-58L-48 12L-33 14H-46L-29 26H29L46 14H33L48 12L58 0H44L57 -5L62 -24L15 -6Z",
+        ),
+      );
+    }
+    ctx.drawImage(ally, -40, -40, 80, 80);
+    if (allyRank > 0) {
+      ctx.fillStyle = "#fff3a7";
+      ctx.fill(new Path2D("M-20 -39V-51L-8 -43L0 -54L8 -43L20 -51V-39Z"));
+    }
+    ctx.restore();
   }
   ctx.fillStyle = "#fff5bb";
   ctx.shadowColor = "#ffe08a";
@@ -136,13 +177,17 @@ function paint(
 export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sprite = useRef<HTMLSpanElement>(null);
+  const steed = useRef<HTMLDivElement>(null);
   const [night, setNight] = useState(twilight);
   const [frame, setFrame] = useState(true);
   const [result, setResult] = useState<{ key: string; url: string }>();
   const world = UNIVERSE_BY_ID[save.activeUniverseId];
   const companion = activeCompanion(save);
   const aura = save.aura ? charts[save.aura].color : "";
-  const key = [world.id, night, frame, companion, aura].join("-");
+  const allyRank = companion ? rankOf(save.rpg.bonds[companion]) : 0;
+  const mount = save.workshop.mount;
+  const rank = mount ? mountRank(save.workshop, mount) : 0;
+  const key = [world.id, night, frame, companion, allyRank, mount, rank, aura].join("-");
   const ready = result?.key === key;
   const url = ready ? result.url : "";
 
@@ -153,14 +198,27 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       // The portable build inlines the walk cycle in the sprite stylesheet.
       const css = getComputedStyle(sprite.current!).backgroundImage;
       const source = css.match(/^url\(["']?(.*?)["']?\)$/)?.[1] || "/assets/elyra-walk-cycle-v2.webp";
-      const [art, hero, lume] = await Promise.all([
+      const [art, hero, ally, animal] = await Promise.all([
         load(world.image),
         load(source),
         companion ? load(companionSprite(companion)) : null,
+        mount ? mountImage(steed.current) : null,
         document.fonts.ready,
       ]);
       if (!live || !canvas.current) return;
-      paint(canvas.current, world, art, hero, lume, aura, night, frame);
+      paint(
+        canvas.current,
+        world,
+        art,
+        hero,
+        ally,
+        companion ? friends[companion].color : "",
+        allyRank,
+        animal,
+        aura,
+        night,
+        frame,
+      );
       canvas.current.toBlob((blob) => {
         if (!live) return;
         if (blob) blobUrl = URL.createObjectURL(blob);
@@ -174,13 +232,18 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
       live = false;
       if (blobUrl) URL.revokeObjectURL(blobUrl);
     };
-  }, [aura, companion, frame, key, night, world]);
+  }, [aura, companion, allyRank, mount, frame, key, night, world]);
 
   return (
     <>
       <div className="eyebrow">Souvenir · {world.order} / 7</div>
       <h2>Carte postale</h2>
       <span className={"sprite " + styles.spriteSource} hidden ref={sprite} />
+      {mount && (
+        <div hidden ref={steed}>
+          <Mount save={save} moving={false} quiet />
+        </div>
+      )}
       <canvas
         ref={canvas}
         width={width}
@@ -191,8 +254,10 @@ export function Postcard({ save, twilight }: { save: GameSave; twilight: boolean
           world.name +
           " · " +
           world.routeName +
+          (mount ? " sur " + mounts[mount].name + " (" + mounts[mount].forms[rank] + ")" : "") +
           (companion ? " avec " + friends[companion].name : "") +
-          (night ? " au crépuscule" : "")
+          (night ? " au crépuscule" : "") +
+          (save.aura ? " · " + charts[save.aura].aura : "")
         }
       />
       <div className={styles.options}>

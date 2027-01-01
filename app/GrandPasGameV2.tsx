@@ -1,5 +1,7 @@
 "use client";
 
+import { echoStage } from "./echo";
+import type { SkyWeather } from "./weather";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   BookOpen,
@@ -85,6 +87,7 @@ export function GrandPasGameV2() {
   const [fast, setFast] = useState(false);
   const [sound, setSound] = useState(false);
   const [lightMode, setLightMode] = useState<LightMode>("auto");
+  const [weather, changeWeather] = useState<SkyWeather>();
   const [hour, setHour] = useState(12);
   const phase = lightMode === "auto" ? skyAt(hour) : lightMode;
   const twilight = phase === "dusk" || phase === "night";
@@ -101,7 +104,11 @@ export function GrandPasGameV2() {
   const complete = completedWorlds(save);
   const pending = world.encounters.find((e) => save.pendingEncounters.includes(e.id));
   const next = world.encounters.find((e) => e.at > p.steps && !save.resolvedEncounters.includes(e.id));
-  const remaining = Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
+  const route = save.echo.active ? echoStage(save) : null;
+  const traveled = route?.path.steps ?? p.steps;
+  const routeGoal = route?.goal ?? world.routeGoal;
+  const destination = route?.story[0] ?? world.landmark;
+  const remaining = route?.remaining ?? Math.max(0, (next?.at ?? world.routeGoal) - p.steps);
   const finished = p.steps >= world.routeGoal;
   const questReady = p.dailySteps >= world.questGoal && !p.claimedQuest;
 
@@ -127,6 +134,7 @@ export function GrandPasGameV2() {
 
   const checkDate = useEffectEvent(() => {
     setHour(new Date().getHours());
+    if (weather && Date.now() - weather.observed >= 3600000) changeWeather(undefined);
     if (loaded) commit(refreshDay(current.current));
   });
 
@@ -225,6 +233,11 @@ export function GrandPasGameV2() {
     window.scrollTo(0, 0);
   }
   function showRoute(w: Universe) {
+    if (save.echo.active && w.id === world.id) {
+      play(false);
+      open({ kind: "echo" });
+      return;
+    }
     open({ kind: "route", world: w });
   }
   function meet(e: Encounter) {
@@ -282,7 +295,13 @@ export function GrandPasGameV2() {
     const newFriend = encounterById(
       after.pendingEncounters.find((id) => !prev.pendingEncounters.includes(id)),
     );
-    if (newFriend) {
+    if (prev.echo.active && echoStage(prev).remaining > 0 && echoStage(after).remaining === 0) {
+      playCue("unlock");
+      if (source === "demo") {
+        play(false);
+        open({ kind: "echo" });
+      } else notify("Les sept fils · Une décision vous attend.");
+    } else if (newFriend) {
       playCue("encounter");
       if (source === "demo") {
         play(false);
@@ -382,7 +401,7 @@ export function GrandPasGameV2() {
       if (sound) setAmbience(id);
     }
     navigate("voyage");
-    if (!current.current.movies.includes(id) && !quiet) {
+    if (!current.current.echo.active && !current.current.movies.includes(id) && !quiet) {
       play(false);
       commit({ ...current.current, movies: [...current.current.movies, id] });
       open({ kind: "film", world: UNIVERSE_BY_ID[id] });
@@ -506,8 +525,10 @@ export function GrandPasGameV2() {
           <section className="world" aria-label={world.name}>
             <Scenery
               world={world}
-              key={world.id}
-              steps={p.steps}
+              key={world.id + ":" + Boolean(route)}
+              progress={Math.min(1, traveled / routeGoal)}
+              weather={weather}
+              echo={!!route}
               sequence={sequence}
               quiet={quiet}
               aura={save.aura}
@@ -528,12 +549,13 @@ export function GrandPasGameV2() {
             )}
             <div className="location" key={"location-" + world.id}>
               <div className="eyebrow">
-                <i /> Chapitre {world.chapter.split(" ")[0]} <i />
+                <i /> {route ? "Les sept fils · " + world.order : "Chapitre " + world.chapter.split(" ")[0]}{" "}
+                <i />
               </div>
               <h1>{world.name}</h1>
               <button onClick={() => showRoute(world)}>
                 <MapPin size={20} />
-                {world.routeName}
+                {route ? destination : world.routeName}
                 <ChevronRight size={17} />
               </button>
             </div>
@@ -584,9 +606,9 @@ export function GrandPasGameV2() {
                 ) : (
                   <CloudSun />
                 )}
-                {phase === "day" ? world.weather : phases[phase]}
+                {weather?.name ?? (phase === "day" ? world.weather : phases[phase])}
                 <i />
-                {world.temperature}
+                {weather?.temperature ?? world.temperature}
                 <span>{twilight ? <Sun /> : <Moon />}</span>
               </button>
               <div className="scene-tools">
@@ -608,13 +630,29 @@ export function GrandPasGameV2() {
                 </button>
               </div>
             </div>
-            {(pending || finished) && (
+            {(route ? !remaining : pending || finished) && (
               <button
                 className="beacon"
-                onClick={() => (pending ? meet(pending) : allDone ? showEnding() : showRoute(world))}
+                onClick={() =>
+                  route
+                    ? showRoute(world)
+                    : pending
+                      ? meet(pending)
+                      : allDone
+                        ? showEnding()
+                        : showRoute(world)
+                }
               >
                 <Sparkles size={18} />
-                <span>{pending ? "Rencontre" : allDone ? "Porte de l’Aube" : "Étape terminée"}</span>
+                <span>
+                  {route
+                    ? "Les sept fils"
+                    : pending
+                      ? "Rencontre"
+                      : allDone
+                        ? "Porte de l’Aube"
+                        : "Étape terminée"}
+                </span>
                 <ChevronRight size={16} />
               </button>
             )}
@@ -666,44 +704,52 @@ export function GrandPasGameV2() {
               <button className="road-label between" onClick={() => showRoute(world)}>
                 <span className="dash-label">
                   <Flag size={17} />
-                  {world.landmark}
+                  {destination}
                 </span>
                 <span>
-                  <b>{fmt(Math.min(p.steps, world.routeGoal))}</b> / {fmt(world.routeGoal)} pas
+                  <b>{fmt(Math.min(traveled, routeGoal))}</b> / {fmt(routeGoal)} pas
                 </span>
               </button>
               <div className="milestones">
-                <Meter value={p.steps} max={world.routeGoal} label={world.routeName} />
+                <Meter value={traveled} max={routeGoal} label={route ? destination : world.routeName} />
                 {world.milestones.map((name, n) => (
                   <i
                     key={name}
                     title={name}
-                    className={
-                      p.steps >= (world.routeGoal * n) / (world.milestones.length - 1) ? "reached" : ""
-                    }
+                    className={traveled >= (routeGoal * n) / (world.milestones.length - 1) ? "reached" : ""}
                   />
                 ))}
               </div>
               <button
                 className="destination"
                 onClick={() =>
-                  pending
-                    ? meet(pending)
-                    : allDone
-                      ? showEnding()
-                      : goalReached
-                        ? navigate("mondes")
-                        : showRoute(world)
+                  route
+                    ? showRoute(world)
+                    : pending
+                      ? meet(pending)
+                      : allDone
+                        ? showEnding()
+                        : goalReached
+                          ? navigate("mondes")
+                          : showRoute(world)
                 }
               >
                 <Sparkles size={16} />
-                {pending
-                  ? "Lire la rencontre"
-                  : allDone
-                    ? "La Porte de l’Aube"
-                    : goalReached
-                      ? "Explorer un autre monde"
-                      : (next ? "Rencontre dans " : "Arrivée dans ") + fmt(remaining) + " pas"}
+                {route
+                  ? route.path.sealed
+                    ? "Choisir un autre fil"
+                    : remaining
+                      ? (route.path.choice ? "Fil dans " : "Choix dans ") + fmt(remaining) + " pas"
+                      : route.path.choice
+                        ? "Nouer le fil"
+                        : "Choisir le chemin"
+                  : pending
+                    ? "Lire la rencontre"
+                    : allDone
+                      ? "La Porte de l’Aube"
+                      : goalReached
+                        ? "Explorer un autre monde"
+                        : (next ? "Rencontre dans " : "Arrivée dans ") + fmt(remaining) + " pas"}
                 <ChevronRight size={15} />
               </button>
             </div>
@@ -744,7 +790,9 @@ export function GrandPasGameV2() {
                           aria-label="Simuler jusqu’à la prochaine étape"
                           title="Simuler jusqu’à la prochaine étape"
                           onClick={() =>
-                            advance(remaining || Math.max(100, world.questGoal - p.dailySteps), "demo")
+                            route && !remaining
+                              ? showRoute(world)
+                              : advance(remaining || Math.max(100, world.questGoal - p.dailySteps), "demo")
                           }
                         >
                           <SkipForward />
@@ -793,7 +841,7 @@ export function GrandPasGameV2() {
             overlay,
             save,
             open: (page: Overlay) => {
-              if (["boss", "cloud", "health"].includes(page.kind)) play(false);
+              if (["boss", "cloud", "health", "echo"].includes(page.kind)) play(false);
               open(page);
             },
             close,
@@ -809,6 +857,8 @@ export function GrandPasGameV2() {
             twilight,
             lightMode,
             changeLight,
+            weather,
+            changeWeather,
             commit,
             mix,
             changeMix,

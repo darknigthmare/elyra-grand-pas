@@ -2,8 +2,18 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import { normalizeSave, STORAGE_KEY_V2, type GameSave } from "./gameEngine";
 import { parseGame } from "./saveGame";
 import type { CloudSnapshot, TeamView } from "./onlineModel";
+import { maxSteps, type GuildView, type Upgrade, type Attack } from "./guildModel";
 import { embeddedArt } from "./Art";
 
+const guildKey = "elyra-guild-v1";
+type GuildSeat = {
+  disabled?: string;
+  member: string;
+  motion: number;
+  demo: number;
+  guild: GuildView;
+  updated: number;
+};
 const cloudKey = "elyra-cloud-v1",
   teamKey = "elyra-team-v1";
 const event = "elyra-online";
@@ -48,7 +58,7 @@ export function useLink() {
 export function useSeat() {
   return useEntry<Seat>(teamKey);
 }
-function write(key: string, data: Link | Seat | null) {
+function write(key: string, data: Link | Seat | GuildSeat | null) {
   try {
     if (data === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(data));
@@ -168,6 +178,18 @@ export async function deleteCloud() {
 
 // This counter only receives newly accepted deltas. Cloud, reset and import never call it.
 export function recordExpedition(motion: number, demo: number) {
+  const guild = getGuild();
+  if (guild && !guild.disabled && (motion || (demo && guild.guild.discovery))) {
+    try {
+      write(guildKey, {
+        ...guild,
+        motion: Math.min(maxSteps, guild.motion + motion),
+        demo: guild.guild.discovery ? Math.min(maxSteps, guild.demo + demo) : 0,
+      });
+    } catch {
+      /* Storage may be full. Keep walking. */
+    }
+  }
   const seat = getSeat();
   if (!seat || (!motion && (!demo || !seat.team.discovery))) return;
   try {
@@ -180,13 +202,94 @@ export function recordExpedition(motion: number, demo: number) {
     /* Never interrupt a walk when the storage quota runs out. */
   }
 }
-export async function enterTeam(name: string, invite: string, goal: number, discovery: boolean) {
-  checkStorage();
+function memberId() {
   const member = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),
   )
     .join("")
     .toUpperCase();
+  return member;
+}
+
+function validGuild(seat: GuildSeat | null) {
+  if (
+    !seat ||
+    !Array.isArray(seat.guild?.members) ||
+    !seat.guild.members.some((m) => m?.mine) ||
+    !Number.isSafeInteger(seat.guild.raid?.stage) ||
+    seat.guild.raid.stage < 0 ||
+    !Number.isSafeInteger(seat.motion) ||
+    !Number.isSafeInteger(seat.demo)
+  )
+    return null;
+  return seat;
+}
+export function useGuild() {
+  return validGuild(useEntry<GuildSeat>(guildKey));
+}
+function getGuild() {
+  return validGuild(record<GuildSeat>(read(guildKey)));
+}
+export function forgetGuild() {
+  write(guildKey, null);
+}
+export async function enterGuild(name: string, title: string, invite: string, discovery: boolean) {
+  checkStorage();
+  if (getGuild()) throw Error("Quittez d’abord votre guilde actuelle.");
+  const member = memberId();
+  const guild = await request<GuildView>({
+    action: invite ? "guildJoin" : "guildCreate",
+    member,
+    name,
+    title,
+    invite,
+    discovery,
+  });
+  if (!getGuild()) write(guildKey, { guild, member, motion: 0, demo: 0, updated: Date.now() });
+}
+type GuildAction =
+  | { action: "guildSync" | "guildLeave" | "guildClose" }
+  | { action: "guildNext"; stage: number }
+  | { action: "guildUpgrade"; kind: Upgrade; level: number }
+  | { action: "guildHit"; attack: Attack; stage: number; turn: number };
+export async function syncGuild(command: GuildAction = { action: "guildSync" }): Promise<void> {
+  const seat = getGuild();
+  if (!seat || seat.disabled) return;
+  const {
+    member,
+    motion,
+    demo,
+    guild: { invite },
+  } = seat;
+  try {
+    const guild = await request<GuildView>({ ...command, invite, member, motion, demo });
+    const current = getGuild();
+    if (current?.member !== member) return;
+    if (command.action === "guildLeave" || command.action === "guildClose") forgetGuild();
+    else if (guild.revision >= current.guild.revision) {
+      const mine = guild.members.find((m) => m.mine)!;
+      write(guildKey, {
+        ...current,
+        motion: Math.max(current.motion, mine.motion),
+        demo: Math.max(current.demo, mine.demo),
+        guild,
+        updated: Date.now(),
+      });
+    }
+  } catch (error) {
+    if (command.action === "guildSync" && error instanceof RemoteError && [403, 404].includes(error.status)) {
+      const current = getGuild();
+      if (current?.member === member) write(guildKey, { ...current, disabled: error.message });
+    }
+    if (command.action !== "guildSync" && error instanceof RemoteError && error.status === 409)
+      await syncGuild();
+    throw error;
+  }
+}
+
+export async function enterTeam(name: string, invite: string, goal: number, discovery: boolean) {
+  checkStorage();
+  const member = memberId();
   const team = await request<TeamView & { invite: string }>({
     action: invite ? "join" : "found",
     invite,
@@ -224,6 +327,11 @@ export function useOnline(save: GameSave, loaded: boolean) {
         void storeCloud(save).catch(() => {
           /* Keep the local copy. Conflicts pause all sends. */
         });
+    }
+    const guild = getGuild();
+    if (guild && !guild.disabled) {
+      const mine = guild.guild.members.find((m) => m.mine);
+      if (mine && (mine.motion < guild.motion || mine.demo < guild.demo)) void syncGuild().catch(() => {});
     }
     const seat = getSeat();
     if (seat) {

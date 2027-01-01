@@ -74,7 +74,7 @@ export function parseGame(text: string, legacyRefuge?: unknown): GameSave {
   check(save.stepsToday <= save.totalSteps);
   // Older saves omit these sections. When present, never silently drop a
   // completed duel, an owned building or an imported step watermark.
-  for (const key of ["health", "village", "season", "rpg"] as const) {
+  for (const key of ["health", "village", "season", "rpg", "workshop", "exploration", "echo"] as const) {
     if (raw[key] !== undefined) check(unchanged(raw[key], save[key]));
   }
   if (raw.movies !== undefined) {

@@ -17,16 +17,24 @@
   container-type: size;
 }
 .panorama {
-  background-size: max(108%, 145cqh) 100%;
-  background-repeat: no-repeat;
-  transition: background-position 0.45s linear;
   transform: translateY(calc(-1 * var(--rise)));
   overflow: visible;
 }
-.panorama::after {
+.vista {
+  position: absolute;
+  width: max(115cqw, 145cqh);
+  height: calc(100% + var(--rise));
+  background-size: 100% 100cqh;
+  background-repeat: no-repeat;
+  will-change: transform;
+  mask-image: linear-gradient(to right, transparent, #000 10%);
+}
+.vista::after {
   content: "";
   position: absolute;
-  inset: 100% 0 -100%;
+  top: 100cqh;
+  width: 100%;
+  height: 100cqh;
   background: inherit;
   transform: scaleY(-1);
 }
@@ -40,42 +48,46 @@
   height: 100%;
   aspect-ratio: 1;
   background-repeat: no-repeat;
-  transition:
-    left 0.38s linear,
-    transform 0.38s linear,
-    opacity 0.38s linear;
+  left: 0;
+  will-change: transform;
+  image-rendering: pixelated;
+  /* Clip one pixel inside each atlas column. */
+  clip-path: inset(0 0.4%);
 }
 .scenery .far {
   height: 118%;
   top: -12%;
-  width: 118%;
+  width: 152%;
   mask-image: radial-gradient(ellipse 52% 54% at 50% 27%, black 42%, transparent);
 }
 .scenery .mid {
   height: min(62cqh, 39cqw);
-  bottom: calc(105% - var(--floor));
+  bottom: calc(99% - var(--floor));
   mask-image:
     linear-gradient(to bottom, transparent 1%, black 8% 87%, transparent 99%),
     linear-gradient(to right, transparent, black 8% 92%, transparent);
   mask-composite: intersect;
 }
 /* Keep the bridge and its towers below the transparent whale cutout. */
-.aether .mid[data-variant="2"] {
+.scenery[data-world="aetheria"] .mid[data-variant="2"] {
   clip-path: polygon(0 30%, 21% 30%, 21% 48%, 81% 48%, 81% 35%, 100% 35%, 100% 100%, 0 100%);
 }
 .scenery .terrain {
-  width: 106%;
-  height: 68%;
-  top: calc(var(--floor) - 25%);
-  mask-image: linear-gradient(to bottom, transparent 53%, black 79%);
-  filter: brightness(0.85);
+  width: 117%;
+  height: 58%;
+  top: calc(var(--floor) - 42%);
+  mask-image:
+    linear-gradient(to bottom, transparent 49%, #0009 65%, black 85%),
+    linear-gradient(to right, transparent 1%, black 14% 86%, transparent 99%);
+  mask-composite: intersect;
+  filter: brightness(0.9);
 }
 .scenery .depth-near {
   z-index: 4;
 }
 .scenery .near {
-  height: min(28cqh, 32cqw);
-  bottom: -6%;
+  height: min(27cqh, 32cqw);
+  bottom: -5%;
   mask-image: linear-gradient(transparent 2%, black 23%);
   filter: brightness(0.75);
 }
